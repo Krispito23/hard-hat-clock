@@ -2,6 +2,10 @@
 
 An animated construction site for your Home Assistant dashboard. Every minute a crew of tiny workers climbs up and rebuilds the digits of the clock. Below the site there is room for your calendar, and your sensors become part of the scene.
 
+> **Inspired by [SegmentCrew](https://github.com/pcupit/SegmentCrew).** The idea of tiny workers rebuilding a segment clock comes from this great project for the ESP32. Hard Hat Clock brings it to Home Assistant and adds to it.
+>
+> **Made with Claude.** This project was created entirely with [Claude](https://claude.ai), the AI assistant by Anthropic.
+
 ![The site by day](docs/day.png)
 ![The site at night](docs/night.png)
 
@@ -105,6 +109,8 @@ window.hardHatClockPlugins.push({
 ## Deutsch
 
 Eine animierte Baustelle als Karte für Home Assistant: Kleine Bauarbeiter bauen jede Minute die Uhr um, darunter steht der Kalender. Wetter, Regentonne, Solarpanel, Windhose, Thermometer, Schilder und Mülltonnen richten sich nach den Entitäten, die du in den Einstellungen der Karte auswählst. Die Oberfläche ist auf Deutsch, wenn Home Assistant auf Deutsch steht.
+
+Die Idee stammt von [SegmentCrew](https://github.com/pcupit/SegmentCrew), einer Uhr für den ESP32. Dieses Projekt wurde komplett mit [Claude](https://claude.ai) erstellt.
 
 ## Development
 
