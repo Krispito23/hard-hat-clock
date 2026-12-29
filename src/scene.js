@@ -1665,15 +1665,13 @@ function zeigeKalender(){
     });
     for(let i=z;i<Math.min(n,z+spalten);i++){
       const tag=plus(heute,i),next=plus(heute,i+1),k=el('section',i?'tag':'tag heute');
-      const wt=D.tage[+tag],kopf=el('h2','',i===0?'':i===1?TX.morgen:tag.toLocaleDateString(LG,{weekday:'long'}));
-      const re=el('span','',i?tag.toLocaleDateString(LG,{day:'numeric',month:'short'}):'');
-      if(wt)re.appendChild(el('b','',wt));
-      if(!i){
-        kopf.appendChild(el('strong','',TX.heute+' - '+tag.toLocaleDateString(LG,{weekday:'long'})));
-        kopf.appendChild(el('em','',deutsch?two(tag.getDate())+'.'+two(tag.getMonth()+1)+'.'+tag.getFullYear():tag.toLocaleDateString(LG,{day:'numeric',month:'short'})));
-      }
-      if(w>=600&&(w-24-10*(spalten-1))/spalten<200)kopf.className='eng';
-      kopf.appendChild(re);k.appendChild(kopf);
+      // Kopf: links Wochentag und Datum, rechts das Wetter. Heute ist an der Farbe zu erkennen
+      const kopf=el('h2'),links=el('div'),breite=w<600?w:(w-24-10*(spalten-1))/spalten;
+      links.appendChild(el('strong','',tag.toLocaleDateString(LG,{weekday:'long'})));
+      links.appendChild(el('span','',tag.toLocaleDateString(LG,{day:'numeric',month:breite<260?'short':'long'})));
+      kopf.appendChild(links);if(D.tage[+tag])kopf.appendChild(el('b','',D.tage[+tag]));
+      if(breite<240)kopf.className='eng'; // Wochentag über die ganze Breite, Wetter neben dem Datum
+      k.appendChild(kopf);
       const da=termine.filter(e=>an(e,tag,next)).sort((a,b)=>(b.ganz-a.ganz)||(a.von-b.von)),kurz=da.filter(e=>!mehr(e));
       if(spuren.length){
         const bk=el('div','balken');
