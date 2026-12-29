@@ -1,5 +1,7 @@
 # Hard Hat Clock
 
+🇩🇪 [Deutsche Anleitung](#deutsch)
+
 An animated construction site for your Home Assistant dashboard. Every minute a crew of tiny workers climbs up and rebuilds the digits of the clock. Below the site there is room for your calendar, and your sensors become part of the scene.
 
 > **Inspired by [SegmentCrew](https://github.com/pcupit/SegmentCrew).** The idea of tiny workers rebuilding a segment clock comes from this great project for the ESP32. Hard Hat Clock brings it to Home Assistant and adds to it.
@@ -25,17 +27,56 @@ I saw the SegmentCrew project on Instagram and wanted it as a screensaver for Ho
 
 ## Installation
 
-### Marketplace / HACS
+You need an administrator account in Home Assistant. The card was tested with Home Assistant 2026.12.
 
-Add `https://github.com/Krispito23/hard-hat-clock` as a custom repository of the type *Dashboard*, then download it.
+### Step 1: Install the card
 
-### By hand
+**With the Marketplace** (built into Home Assistant since 2026.11). It needs a free GitHub account, Home Assistant asks you to connect it.
 
-1. Copy `dist/hard-hat-clock.js` to `/config/www/`.
-2. Open *Settings > Dashboards > three dots > Resources* and add `/local/hard-hat-clock.js` as a *JavaScript module*. If you do not see *Resources*, turn on advanced mode in your profile.
-3. Reload the page and add the card *Hard Hat Clock*.
+[![Open Hard Hat Clock in the Marketplace of your Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Krispito23&repository=hard-hat-clock&category=plugin)
 
-For a wall tablet, use a view of the type *Panel (single card)*. The card then fills the whole screen.
+1. Click the button above and open the link in your Home Assistant.
+2. The first time, Home Assistant shows a notice about community software and asks you to connect GitHub: you get a code and enter it at GitHub. Then click the button above once more.
+3. Confirm that you want to add the repository.
+4. Select *Install*, then *Install* again.
+5. Reload the browser page when Home Assistant asks for it.
+
+If the button does not work, open *Settings > Marketplace*, select *Add from link* at the top right and enter `https://github.com/Krispito23/hard-hat-clock`. If you are asked for a type, choose *Dashboard*.
+
+**With HACS** (Home Assistant before 2026.11): open HACS, select the three dots and *Custom repositories*, enter the same address with the type *Dashboard*, then download the card and reload the page.
+
+<details>
+<summary><b>By hand</b>, without Marketplace or HACS</summary>
+
+1. Download [`hard-hat-clock.js`](https://github.com/Krispito23/hard-hat-clock/raw/main/dist/hard-hat-clock.js) and copy it to the folder `/config/www/`. Create the folder if it does not exist and restart Home Assistant once in that case.
+2. Open the [resources](https://my.home-assistant.io/redirect/lovelace_resources/) (*Settings > Dashboards > three dots > Resources*) and add `/local/hard-hat-clock.js?v=1` as a *JavaScript module*.
+3. Reload the browser page.
+
+For an update, replace the file and raise the number to `?v=2`, so that browsers do not keep the old version.
+
+</details>
+
+### Step 2: Put it on a dashboard
+
+1. Open a dashboard and select the pencil at the top right.
+2. Select *Add card* and search for *Hard Hat Clock*.
+3. Choose your weather and your calendars and save. Everything else is optional.
+
+As long as nothing is selected, the card shows example data, so you can look around first.
+
+**For a wall tablet**, the card can fill the whole screen: while editing the dashboard, add a new view with the layout *Panel (single card)* and put the card there.
+
+### If something does not work
+
+| What you see | What helps |
+| --- | --- |
+| "Configuration error" instead of the card | The device still uses old files. Reload the page. In the Home Assistant app, close the app completely and open it again. |
+| The card is not in the list | Reload the page. If it is still missing, check that `hard-hat-clock.js` is listed under [resources](https://my.home-assistant.io/redirect/lovelace_resources/). |
+| An old version after an update | Reload the page or restart the app, on every device. |
+| "Example data" at the bottom | Choose a weather entity or a calendar in the card settings. |
+| No rain barrel, solar panel or thermometer | These only appear if you choose a sensor for them. |
+
+Still stuck? Open an [issue](https://github.com/Krispito23/hard-hat-clock/issues) and say which Home Assistant version and device you use.
 
 ## Settings
 
@@ -150,6 +191,59 @@ window.hardHatClockPlugins.push({
 ## Deutsch
 
 Eine animierte Baustelle als Karte für Home Assistant: Kleine Bauarbeiter bauen jede Minute die Uhr um, darunter steht der Kalender. Wetter, Regentonne, Solarpanel, Windhose, Thermometer, Schilder und Mülltonnen richten sich nach den Entitäten, die du in den Einstellungen der Karte auswählst. Die Oberfläche ist auf Deutsch, wenn Home Assistant auf Deutsch steht. Im Vorführmodus (Einstellungen der Karte, *Darstellung*) erscheinen Knöpfe, mit denen du Umbau, Überraschungen, Himmel und Zeitraffer sofort ansehen kannst.
+
+### Schritt 1: Karte installieren
+
+Du brauchst ein Administrator-Konto in Home Assistant. Getestet ist die Karte mit Home Assistant 2026.12.
+
+**Mit dem Marketplace** (seit 2026.11 in Home Assistant eingebaut). Dafür ist ein kostenloses GitHub-Konto nötig, Home Assistant fragt nach der Verbindung.
+
+[![Hard Hat Clock im Marketplace deines Home Assistant öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Krispito23&repository=hard-hat-clock&category=plugin)
+
+1. Klicke auf den Knopf und öffne den Link in deinem Home Assistant.
+2. Beim ersten Mal zeigt Home Assistant einen Hinweis zu Software aus der Community und bittet dich, GitHub zu verbinden: Du bekommst einen Code und gibst ihn bei GitHub ein. Klicke danach noch einmal auf den Knopf.
+3. Bestätige, dass das Repository hinzugefügt werden soll.
+4. Wähle *Installieren* und dann noch einmal *Installieren*.
+5. Lade die Seite im Browser neu, wenn Home Assistant danach fragt.
+
+Klappt der Knopf nicht, öffne *Einstellungen > Marketplace*, wähle oben rechts *Über Link hinzufügen* und gib `https://github.com/Krispito23/hard-hat-clock` ein. Wirst du nach dem Typ gefragt, wähle *Dashboard*.
+
+**Mit HACS** (Home Assistant vor 2026.11): Öffne HACS, wähle die drei Punkte und *Benutzerdefinierte Repositories*, gib dieselbe Adresse mit dem Typ *Dashboard* ein, lade die Karte herunter und lade die Seite neu.
+
+<details>
+<summary><b>Von Hand</b>, ohne Marketplace und HACS</summary>
+
+1. Lade [`hard-hat-clock.js`](https://github.com/Krispito23/hard-hat-clock/raw/main/dist/hard-hat-clock.js) herunter und lege die Datei in den Ordner `/config/www/`. Gibt es den Ordner noch nicht, lege ihn an und starte Home Assistant danach einmal neu.
+2. Öffne die [Ressourcen](https://my.home-assistant.io/redirect/lovelace_resources/) (*Einstellungen > Dashboards > drei Punkte > Ressourcen*) und füge `/local/hard-hat-clock.js?v=1` als *JavaScript-Modul* hinzu.
+3. Lade die Seite im Browser neu.
+
+Bei einem Update ersetzt du die Datei und erhöhst die Zahl auf `?v=2`, damit die Browser nicht die alte Fassung behalten.
+
+</details>
+
+### Schritt 2: Karte ins Dashboard setzen
+
+1. Öffne ein Dashboard und wähle oben rechts den Stift.
+2. Wähle *Karte hinzufügen* und suche nach *Hard Hat Clock*.
+3. Wähle dein Wetter und deine Kalender aus und speichere. Alles andere ist freiwillig.
+
+Solange nichts ausgewählt ist, zeigt die Karte Beispieldaten. Du kannst dich also erst einmal umsehen.
+
+**Für ein Tablet an der Wand** kann die Karte den ganzen Bildschirm füllen: Füge beim Bearbeiten des Dashboards eine neue Ansicht mit dem Layout *Panel (einzelne Karte)* hinzu und setze die Karte dort ein.
+
+### Wenn etwas nicht klappt
+
+| Was du siehst | Was hilft |
+| --- | --- |
+| „Konfigurationsfehler“ statt der Karte | Das Gerät benutzt noch alte Dateien. Lade die Seite neu. In der Home-Assistant-App: App ganz schließen und neu öffnen. |
+| Die Karte fehlt in der Auswahl | Lade die Seite neu. Fehlt sie immer noch, prüfe, ob `hard-hat-clock.js` unter [Ressourcen](https://my.home-assistant.io/redirect/lovelace_resources/) steht. |
+| Nach einem Update erscheint die alte Fassung | Lade die Seite neu oder starte die App neu, und zwar auf jedem Gerät. |
+| Unten steht „Beispieldaten“ | Wähle in den Einstellungen der Karte ein Wetter oder einen Kalender aus. |
+| Regentonne, Solarpanel oder Thermometer fehlen | Sie erscheinen nur, wenn du einen Sensor dafür auswählst. |
+
+Kommst du nicht weiter, schreib gern auf Deutsch ein [Issue](https://github.com/Krispito23/hard-hat-clock/issues) und nenne deine Home-Assistant-Version und dein Gerät.
+
+### Hintergrund
 
 Die Idee stammt von [SegmentCrew](https://github.com/pcupit/SegmentCrew), einer Uhr für den ESP32. Dieses Projekt wurde komplett mit [Claude](https://claude.ai) erstellt.
 
