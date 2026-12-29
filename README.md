@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/Krispito23/hard-hat-clock/main/docs/logo.png" alt="Hard Hat Clock logo" width="110" align="right">
+
 # Hard Hat Clock
 
 🇩🇪 [Deutsche Anleitung](#deutsch)
@@ -18,12 +20,13 @@ I saw the SegmentCrew project on Instagram and wanted it as a screensaver for Ho
 ## What you see
 
 - **Clock** built from beams that the workers and the crane swap every minute. The part in the middle changes every hour: brick wall, concrete mixer, jackhammer, traffic light or hourglass. You can also fix one, or use plain dots.
-- **Sky** that follows the sun at your Home Assistant location, with moon phase, clouds, rain, snow, fog and lightning from your weather entity. Shooting stars need a clear sky.
+- **Sky** that follows the sun at your Home Assistant location, pink in the morning and orange in the evening, with moon phase, clouds, rain, snow, fog and lightning from your weather entity. Shooting stars need a clear sky.
 - **Calendar** with the next days, a color for every calendar and the forecast for each day.
 - **Neon sign** on the tower: weather, any entity, a countdown or your own text.
 - **Rain barrel, solar panel, windsock and thermometer**, each driven by a sensor you choose. Without a sensor they are not there.
 - **Signs** for any entity you like, **waste bins** a few days before collection, and **weather warnings**.
-- **Surprises**: balloon, cat, helicopter, a UFO at night, a Christmas tree in December and more. Each one can be switched off.
+- **Surprises**: balloon, cat, helicopter, a UFO at night, a Christmas tree in December and more. Each one can be switched off. They wait until the crew has finished rebuilding the clock.
+- **Wild animals**, one at a time: a squirrel leaps across the digits, a fox hunts at dusk, an owl sits on the hour, bats hang from the digits from April to October, and a raccoon searches the waste bin when one is out.
 
 ## Installation
 
@@ -127,7 +130,7 @@ banner_date: "2027-07-10"
 | `banner_text`, `banner_date` | banner behind the biplane, with a countdown if there is a date | |
 | `center` | `hourly`, `wall`, `mixer`, `jackhammer`, `traffic_light`, `hourglass`, `dots` | `hourly` |
 | `frequency` | `rare`, `normal`, `often` | `normal` |
-| `hide` | surprises to leave out: `balloon`, `bike`, `biplane`, `birds`, `cat`, `clock_out`, `fighters`, `fireworks`, `helicopter`, `holidays`, `lunch`, `meteor_shower`, `pigeons`, `plane`, `shooting_star`, `spaceship`, `sparrows`, `ufo`, `windows` | |
+| `hide` | surprises to leave out: `animals` (all wild animals), `balloon`, `bike`, `biplane`, `birds`, `cat`, `clock_out`, `fighters`, `fireworks`, `helicopter`, `holidays`, `lunch`, `meteor_shower`, `pigeons`, `plane`, `shooting_star`, `spaceship`, `sparrows`, `ufo`, `windows` | |
 | `christmas_tree` | `true` or `false`, first Advent to January 6 | `true` |
 | `language`, `time_format` | `auto`, `de`, `en` and `auto`, `24`, `12` | `auto` |
 | `height` | height in pixels | automatic |
@@ -136,7 +139,7 @@ banner_date: "2027-07-10"
 
 ### Showcase mode
 
-Switch on `showcase` (in the editor under *Appearance*) to get a bar of buttons in the card: build the next minute, the big rebuild from 19:59 to 20:00, any surprise, the pictures in the tower, the part in the middle, the sky by day, evening or night, and a whole day as a time lapse. Your own values stay as they are. The bar folds up into a small 🎬 button, and the clock returns to the real time by itself.
+Switch on `showcase` (in the editor under *Appearance*) to get a bar of buttons in the card: build the next minute, the big rebuild from 19:59 to 20:00, any surprise, the pictures in the tower, the part in the middle, the sky in the morning, by day, in the evening or at night, and a whole day as a time lapse. Your own values stay as they are. The bar folds up into a small 🎬 button, and the clock returns to the real time by itself.
 
 ### Signs
 
@@ -190,7 +193,7 @@ window.hardHatClockPlugins.push({
 
 ## Deutsch
 
-Eine animierte Baustelle als Karte für Home Assistant: Kleine Bauarbeiter bauen jede Minute die Uhr um, darunter steht der Kalender. Wetter, Regentonne, Solarpanel, Windhose, Thermometer, Schilder und Mülltonnen richten sich nach den Entitäten, die du in den Einstellungen der Karte auswählst. Die Oberfläche ist auf Deutsch, wenn Home Assistant auf Deutsch steht. Im Vorführmodus (Einstellungen der Karte, *Darstellung*) erscheinen Knöpfe, mit denen du Umbau, Überraschungen, Himmel und Zeitraffer sofort ansehen kannst.
+Eine animierte Baustelle als Karte für Home Assistant: Kleine Bauarbeiter bauen jede Minute die Uhr um, darunter steht der Kalender. Wetter, Regentonne, Solarpanel, Windhose, Thermometer, Schilder und Mülltonnen richten sich nach den Entitäten, die du in den Einstellungen der Karte auswählst. Ab und zu kommen Überraschungen vorbei, vom Heißluftballon bis zu Eichhörnchen, Fuchs und Eule. Jede lässt sich abwählen. Die Oberfläche ist auf Deutsch, wenn Home Assistant auf Deutsch steht. Im Vorführmodus (Einstellungen der Karte, *Darstellung*) erscheinen Knöpfe, mit denen du Umbau, Überraschungen, Himmel und Zeitraffer sofort ansehen kannst.
 
 ### Schritt 1: Karte installieren
 

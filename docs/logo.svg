@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Hard Hat Clock">
+  <circle cx="256" cy="304" r="178" fill="#fff" stroke="#22304a" stroke-width="30"/>
+  <g stroke="#22304a" stroke-width="16" stroke-linecap="round"><path d="M256 446v-14M114 304h14M398 304h-14"/></g>
+  <path d="M256 322V252M256 322l62 46" fill="none" stroke="#22304a" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="322" r="19" fill="#ff7a1a"/>
+  <path d="M78 214C78 106 154 34 256 34s178 72 178 180z" fill="#ffc928"/>
+  <path d="M344 57c56 30 90 86 90 157h-62c0-62-8-116-28-157z" fill="#f0a90f"/>
+  <path d="M216 34a24 24 0 0 1 24-24h32a24 24 0 0 1 24 24v180h-80z" fill="#ffdf6b"/>
+  <path d="M150 84c-14 36-20 82-20 130M362 84c14 36 20 82 20 130" fill="none" stroke="#d98f00" stroke-width="12" stroke-linecap="round" opacity=".55"/>
+  <rect x="30" y="196" width="452" height="46" rx="23" fill="#ffb300"/>
+</svg>

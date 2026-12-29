@@ -238,10 +238,13 @@ const KEYS=[
  {el:-5,top:[20,28,72],mid:[62,58,118],low:[188,98,104],far:[52,48,92],near:[28,30,62],pit:[14,17,38],cloud:[150,100,140,.4],crane:[38,40,78],plat:[132,140,168],stripe:[206,152,76],halo:[20,60,60,.4],edge:[57,240,125],shade:[14,16,44],ghost:[12,14,40,.34],star:.45,win:1,puff:.3},
  {el:0,top:[44,62,124],mid:[128,82,128],low:[246,146,84],far:[112,74,106],near:[62,46,82],pit:[34,28,56],cloud:[255,176,140,.45],crane:[62,42,78],plat:[170,150,160],stripe:[232,166,66],halo:[34,24,62,.6],edge:[40,120,100],shade:[34,24,62],ghost:[34,24,62,.3],star:0,win:.55,puff:.8},
  {el:8,top:[26,98,176],mid:[52,132,202],low:[150,208,236],far:[112,160,192],near:[74,112,146],pit:[46,78,110],cloud:[240,249,255,.5],crane:[226,160,34],plat:[206,214,218],stripe:[250,196,40],halo:[8,38,78,.62],edge:[14,72,96],shade:[8,38,78],ghost:[8,38,78,.2],star:0,win:0,puff:1}];
+// Der Morgen ist kühler und rosa, der Abend kräftig orange. Bei Nacht und am Tag sind beide gleich.
+const FRUEH={'-5':{top:[22,36,86],mid:[78,80,146],low:[214,140,168],far:[60,60,108],cloud:[204,146,184,.42]},'0':{top:[60,92,162],mid:[146,134,184],low:[252,190,198],far:[116,102,144],near:[62,60,98],cloud:[255,208,216,.5]}};
+const SPAET={'-5':{top:[22,24,66],mid:[92,48,98],low:[226,92,52],far:[62,38,74],cloud:[196,92,92,.45]},'0':{top:[46,52,112],mid:[172,78,92],low:[255,134,40],far:[126,64,78],near:[68,42,66],cloud:[255,156,88,.52]}};
 let moon=[160,48],pal={},mode=0,lapse=0;
-function palette(el,trueb){
+function palette(el,trueb,frueh){
   let i=0;while(i<KEYS.length-2&&el>KEYS[i+1].el)i++;
-  const a=KEYS[i],b=KEYS[i+1],f=Math.max(0,Math.min(1,(el-a.el)/(b.el-a.el))),o={raw:{}};
+  const art=k=>({...k,...(frueh?FRUEH:SPAET)[k.el]}),a=art(KEYS[i]),b=art(KEYS[i+1]),f=Math.max(0,Math.min(1,(el-a.el)/(b.el-a.el))),o={raw:{}};
   Object.keys(a).forEach(k=>{
     if(!a[k].map){o[k]=mix(a[k],b[k],f);return}
     const c=a[k].map((v,n)=>n<3?Math.round(mix(v,b[k][n],f)):mix(v,b[k][n],f));
@@ -265,7 +268,8 @@ function skyTime(){
   if(!mode)return Date.now();
   const d=new Date();d.setHours(mode===3?23:12,mode===3?0:15,0,0);
   let t=d.getTime();
-  if(mode===2)while(sun(t).el>-1)t+=300000;
+  if(mode===2)while(sun(t).el>-1&&t<d.getTime()+432e5)t+=300000;
+  if(mode===4)while(sun(t).el>-1&&t>d.getTime()-432e5)t-=300000;
   return t;
 }
 function disc(cx,cy,R,color,lit){
@@ -310,7 +314,7 @@ function scenery(){
   skyKey=key;
   // Sehr langsames Wandern schützt das Display vor Einbrennen
   ox=x0+Math.round(Math.sin(now/420000)*2*S);oy=y0+Math.round(Math.cos(now/310000)*2*S);
-  const s=sun(ms);const dicht=DICHT[lage()]||0;pal=palette(s.el,dicht);pal.el=s.el;pal.dicht=dicht;pal.star*=Math.max(0,1-dicht*1.6);const c=pal.raw;
+  const s=sun(ms);const dicht=DICHT[lage()]||0;pal=palette(s.el,dicht,s.day?s.u<0:s.u>0);pal.el=s.el;pal.dicht=dicht;pal.star*=Math.max(0,1-dicht*1.6);const c=pal.raw;
   g=bctx;
   const l=-x0/S-4,r=320+x0/S+4,top=-y0/S-4,bot=(HP-y0)/S+4,tall=top<-60;
   for(let y=top;y<225;y+=5){
@@ -345,7 +349,7 @@ function scenery(){
   moon=[cx,cy,dicht>=.5];
   if(dicht>=.5||!s.day&&active('fahrrad')>=0);
   else if(s.day){
-    disc(cx,cy,18,'rgba(255,236,150,.22)');disc(cx,cy,12,s.el<4?'#ffc765':'#ffe37a');
+    disc(cx,cy,18,'rgba(255,236,150,.22)');disc(cx,cy,12,s.el<4?s.u<0?'#ffd3b0':'#ffb54a':'#ffe37a');
   }else{
     const p=((ms-947182440000)/86400000/29.530588)%1,k=Math.cos(2*Math.PI*p);
     disc(cx,cy,16,'rgba(255,240,205,.12)');disc(cx,cy,12,blend(c.top,c.mid,.9));
@@ -473,17 +477,17 @@ function boards(T){
     }
     g.globalAlpha=1;
   }
-  tonnenLinks=999;
+  tonnenLinks=999;tonneX=null;
   if(D.tonnen.length){
     const n=D.tonnen.length,rand=!big&&turm(),x0=big?322+extra*.36-n*11:rand?318+extra*.5-n*11:284-n*22,u=unit();
     D.tonnen.forEach((b,i)=>bin(x0+i*22,b.farbe,b.deckel));
     const zz=big?[D.tonnenText]:D.tonnenText.split(/: /).map((q,i)=>i?(/ \+ /.test(q)?q.replace(/ ?tonne/ig,''):q):q+':'),f=8*u,ho=1+9.8*zz.length;g.font='700 '+f+'px '+FONT;
     const w=Math.min(big?1e9:(80+extra)*S,Math.max.apply(0,zz.map(q=>g.measureText(q).width))+8*u),mid=Math.max(big||rand?w/2+4*DPR:ox+239*S+w/2,Math.min(W-w/2-4*DPR,ox+(x0+n*11-2)*S)),Y=oy+192*S-(ho+2)*u;
     g.fillStyle=INK;g.fillRect(mid-w/2-u,Y-u,w+2*u,(ho+2)*u);g.fillStyle='#ffd23f';g.fillRect(mid-w/2,Y,w,ho*u);
-    zz.forEach((q,i)=>label(q,mid,Y+(8.4+i*9.4)*u,f,INK,'center',700,w-4*u));tonnenLinks=(mid-w/2-ox)/S;
+    zz.forEach((q,i)=>label(q,mid,Y+(8.4+i*9.4)*u,f,INK,'center',700,w-4*u));tonnenLinks=(mid-w/2-ox)/S;tonneX=x0;
   }
 }
-let tonnenLinks=999;
+let tonnenLinks=999,tonneX=null;
 const GRAU='#3b4654',WARN={1:'#ffd23f',2:'#ff9a2e',3:'#ff4b3a',4:'#b04be0'};
 function warnung(X,Y,u){
   const w=D.warnung;
@@ -708,7 +712,9 @@ function schneemann(){
 const EVENTS={
   mittag:['Mittagspause',0,20000,'tag'],ufo:['Ufo',1200000,22000,'nacht'],fahrrad:['Fahrrad vor dem Mond',1140000,21000,'nacht'],jagd:['Raumjäger',900000,7100,'nacht'],
   raumschiff:['Raumschiff',1020000,8000,'nacht'],ballon:['Heißluftballon',1500000,30000,'tag'],feierabend:['Feierabend an der Stechuhr',0,30000],
-  katze:['Katze',360000,26000],flugzeug:['Flugzeug',420000,20000],hubschrauber:['Hubschrauber',780000,23000],doppeldecker:['Doppeldecker',600000,30000,'tag'],spatzen:['Spatzen auf der Plattform',0,32000,'tag'],tauben:['Tauben auf dem Kran',0,16000,'tag'],voegel:['Vogelschwarm',300000,15000,'tag'],
+  // Tierbesuch: ein gemeinsamer Platz im Zeitplan, immer nur ein Tier zur Zeit, siehe tier()
+  katze:['Katze',360000,26000],fledermaus:['Fledermäuse',360000,30000,'nacht'],eule:['Eule',360000,30000,'nacht'],eichhorn:['Eichhörnchen',360000,24000,'tag'],waschbaer:['Waschbär',360000,28000,'nacht'],fuchs:['Fuchs',360000,22000,'abend'],
+  flugzeug:['Flugzeug',420000,20000],hubschrauber:['Hubschrauber',780000,23000],doppeldecker:['Doppeldecker',600000,30000,'tag'],spatzen:['Spatzen auf der Plattform',0,32000,'tag'],tauben:['Tauben auf dem Kran',0,16000,'tag'],voegel:['Vogelschwarm',300000,15000,'tag'],
   schnuppe:['Sternschnuppe',60000,1300,'nacht'],regen:['Sternschnuppenregen',840000,9000,'nacht'],feuerwerk:['Feuerwerk',0,16000,'nacht'],
   fenster:['Bilder im Hochhaus',240000,22000],baumauf:['Weihnachtsbaum aufstellen',0,16500],baumab:['Weihnachtsbaum abbauen',0,15000]};
 let force=null;
@@ -726,6 +732,14 @@ function anDerReihe(kind,k){
   const runde=Math.floor(k/4),folge=GROSS.map((x,i)=>[hash(runde*17+i*5),x]).sort((x,y)=>x[0]-y[0]); // jede Runde kommt jede einmal, in wechselnder Reihenfolge
   return folge[k%4][1]===kind;
 }
+const WILD=['fledermaus','eule','eichhorn','waschbaer','fuchs'],TIERE=['katze'].concat(WILD);
+function tier(k){ // welches Tier kommt im Zeitfenster k? Ist es abgewählt, bleibt der Platz leer
+  const t=(k+.5)*abstand('katze'),el=sun(t).el,m=(new Date(t).getMonth()+(sued?6:0))%12;
+  const l=el>4?['katze','eichhorn']:el>-7?['katze','fuchs','fuchs']:['katze'].concat(m>=3&&m<=9?['fledermaus','fledermaus','eule']:['eule','eule']); // im Winter schlafen die Fledermäuse
+  if(el<=-7&&D.tonnen.length)l.push('waschbaer','waschbaer');
+  if(el<=-7&&fest(t)==='kuerbis')l.push('fledermaus','fledermaus','fledermaus');
+  return l[Math.floor(hash(k*11+5)*l.length)];
+}
 // Ruhige Zeit einer Minute: vom Abgang der Arbeiter (zur vollen Stunde auch nach dem Wechsel der Mitte) bis zu ihrem nächsten Auftritt
 let merk={},merkFuer='';
 function ruhe(m){
@@ -733,11 +747,11 @@ function ruhe(m){
   return merk['r'+m]||(merk['r'+m]=[Math.max(planFor(t).finish-BOUND,mitte==='wechsel'&&!calm&&m%60===0?30000:3000),Math.min(planFor(t+60000).first+60000-BOUND,56800)]);
 }
 // Von diesen kommt je Minute höchstens eine, die vorderen haben Vorrang. Sternschnuppe und Hochhaus-Bilder stören nicht.
-const RANG=['fahrrad','jagd','raumschiff','ufo','ballon','regen','doppeldecker','hubschrauber','flugzeug','voegel','katze'];
+const RANG=['fahrrad','jagd','raumschiff','ufo','ballon','regen','doppeldecker','hubschrauber','flugzeug','voegel'].concat(TIERE);
 function belegt(m,kind){
-  const zeit=EVENTS[kind][3];
+  const tn=x=>/tag|nacht/.test(EVENTS[x][3])?EVENTS[x][3]:'',zeit=tn(kind);
   return RANG.slice(0,Math.max(0,RANG.indexOf(kind))).some(x=>{
-    if(aus(x)||zeit&&EVENTS[x][3]&&EVENTS[x][3]!==zeit)return false;
+    if(aus(x)||zeit&&tn(x)&&tn(x)!==zeit)return false;
     const a=laenge(x);
     for(let k=Math.floor(m*60000/a);k*a<(m+1)*60000;k++){const b=beginn(x,k);if(b>=0&&Math.floor(b/60000)===m)return true}
     return false;
@@ -745,7 +759,7 @@ function belegt(m,kind){
 }
 function beginn(kind,k){ // Startzeit im Zeitfenster k oder -1
   const key=kind+k;if(merk[key]!=null)return merk[key];
-  if(imPlan(kind)&&!anDerReihe(kind,k))return merk[key]=-1;
+  if(imPlan(kind)&&!anDerReihe(kind,k)||TIERE.indexOf(kind)>=0&&tier(k)!==kind)return merk[key]=-1;
   const a=laenge(kind),von=k*a,bis=von+a,dauer=EVENTS[kind][2],m0=Math.floor(von/60000),n=Math.floor((bis-1)/60000)-m0+1,z=hash(k*13+dauer),los=imPlan(kind)?0:Math.floor(z*n);
   for(let voll=0;voll<2;voll++)for(let i=0;i<n;i++){ // erst freie Minuten, sonst zusammen mit einer anderen Überraschung
     const m=m0+(los+i)%n,r=ruhe(m),A=Math.max(m*60000+r[0],von),B=Math.min(m*60000+r[1],bis)-dauer;
@@ -760,14 +774,15 @@ function active(kind){
   if(e[3]==='tag'&&pal.el<0||e[3]==='nacht'&&pal.el>-7)return -1; // Sonnenstand, damit Wolken nichts ausfallen lassen
   if((kind==='schnuppe'||kind==='regen')&&pal.dicht>=.5)return -1; // wie der Mond nur bei freiem Himmel
   if(offset||force&&imPlan(kind))return -1; // Vorführung läuft
-  const art=[extra,mitte,E.takt,E.aus,zwoelf].join();
+  const art=[extra,mitte,E.takt,E.aus,zwoelf,D.tonnen.length>0,LAT].join();
   if(art!==merkFuer||Object.keys(merk).length>600){merk={};merkFuer=art}
   const b=beginn(kind,Math.floor(now/laenge(kind)));
   return b>=0&&now>=b&&now<b+e[2]?now-b:-1;
 }
+let naht=.05; // gedrehte Bilder überlappen mehr, sonst sieht man Fugen
 function sprite(rows,x,y,z,flip,col){
   rows.forEach((row,j)=>{for(let i=0;i<row.length;i++){
-    const c=col[row[i]];if(c)box(x+(flip?row.length-1-i:i)*z,y+j*z,z+.05,z+.05,c);
+    const c=col[row[i]];if(c)box(x+(flip?row.length-1-i:i)*z,y+j*z,z+naht,z+naht,c);
   }});
 }
 const CAT={o:'#f39a3d',d:'#c96f22',w:'#fff3df',k:'#10131c',p:'#ff9fa0'};
@@ -787,6 +802,111 @@ function cat(){
     const tail=Math.floor(p/400)%2;box(left?x+4+6*z:x+4-3*z,224-(tail?3:1.5)*z,3*z,1.4*z,CAT.o);
     if(p%2600<180)box(x+4+(left?1:4)*z,224-7*z,z,z,CAT.o);
   }else sprite(WALK.concat(LEGS[Math.floor(p/(jagt?300:170))%2]),x,224-(jagt?8.2:9)*z,z,left,CAT); // sieht sie Spatzen, schleicht sie geduckt
+}
+// ---------- Wildtiere ----------
+function gedreht(x,y,w,f){const X=ox+x*S,Y=oy+y*S;g.save();g.translate(X,Y);g.rotate(w);g.translate(-X,-Y);naht=w?.4:.05;f();naht=.05;g.restore()}
+// Wo kann man oben auf den Ziffern stehen? [x, y] von links nach rechts
+const oben=(m,d)=>m&1?[[ORIGIN[d]+15,67.6],[ORIGIN[d]+37,67.6]]:(m&32?[[ORIGIN[d]+5,74.6]]:[]).concat(m&2?[[ORIGIN[d]+47,74.6]]:[]);
+const FLEDER=[['kk..b.b..kk','kkkkbbbkkkk','.kkkebekkk.','..k..b..k..','...........'],['....b.b....','..kkbbbkk..','.kkkebekkk.','kkk..b..kkk','k.........k']];
+const HAENGT=[['.b.b.','.bkb.','kkbkk','kkbkk','kkbkk','.bbb.','.ebe.','.b.b.'],['...b.b...','...bkb...','kkkbbbkkk','kkkkbkkkk','kk.bbb.kk','...bbb...','...ebe...','...b.b...']];
+function fledermaus(T,digits){ // hängen sich kopfüber an die waagerechten Balken und fliegen vor dem Umbau weg
+  const p=active('fledermaus');if(p<0)return;
+  const n=Math.floor((Date.now()-p)/1000),viele=fest(T)==='kuerbis'?9:5,o=[],col={k:'#7d6cb8',b:'#574889',e:'#ffe45c'};
+  [[0,78.6],[6,120.6],[3,162.6]].forEach(([b,y])=>{if(b===3&&o.length>=viele)return;digits.forEach((m,d)=>{if(m>>b&1)o.push([ORIGIN[d]+17,y],[ORIGIN[d]+35,y])})});
+  if(o.length<viele)for(let i=0;i<viele;i++)o.push([70+i*22,craneY()+1]); // 11:11 hat keine waagerechten Balken
+  o.map((q,i)=>[hash(n+i*13),q]).sort((a,b)=>a[0]-b[0]).slice(0,viele).forEach(([z,q],i)=>{
+    const an=(p-i*380)/4600,ab=(p-24600-i*170)/3800;if(an<=0||ab>=1)return;
+    const f=an<1?1-Math.pow(1-an,1.8):Math.max(0,ab),da=an<1?1-f:f,s=(i+n+(an<1?0:1))%2?1:-1;
+    if(da>0){
+      const x=mix(q[0],s>0?340+extra:-extra-20,da),y=mix(q[1]+4,craneY()-6+i*9,da)+Math.sin(p/230+i*2)*7*Math.min(1,da*4);
+      return sprite(FLEDER[Math.floor(p/95+i)%2],x-11,y-5,2,false,col);
+    }
+    const auf=(p+i*1900)%7000<420,w=calm?0:Math.sin(p/700+i)*.07;
+    gedreht(q[0],q[1],w,()=>sprite(HAENGT[auf?1:0],q[0]-(auf?9:5),q[1]-.4,2,false,(p+i*900)%3100<150?{...col,e:col.b}:col));
+  });
+}
+const EULE=['b.......b','bbb...bbb','bbbbbbbbb','bwwwbwwwb','bwkwbwkwb','bwwwowwwb','bbbbobbbb','dbwbwbwbd','dbbwbwbbd','dbwbwbwbd','.dbbbbbd.','..o...o..'];
+const KOPF=['b.......b','bbb...bbb','bbbbbbbbb','bbbwwwbww','bbbwkwbwk','bbbwwwoww','bbbbbbobb']; // schaut zur Seite
+const SCHWINGE=[['d...............d','dd...b.....b...dd','ddd..bbbbbbb..ddd','.dddbbwkbwkbbddd.','..ddbbwwowwbbdd..','....bbbbobbbb....','.....bwbwbwb.....','......bbbbb......','.......bbb.......'],['.....b.....b.....','.....bbbbbbb.....','....bbwkbwkbb....','..ddbbwwowwbbdd..','.dddbbbbobbbbddd.','ddd..bwbwbwb..ddd','dd....bbbbb....dd','d......bbb......d']];
+function eule(T,digits){ // sitzt auf einer Stundenziffer, dreht den Kopf und blinzelt
+  const p=active('eule');if(p<0)return;
+  const haken=(wide()?82:134)+(wide()?34:5)*Math.sin(Date.now()/240000),sitz=[0,1].map(d=>oben(digits[d],d)).filter(o=>o.length).map(o=>o.length>1&&o[0][1]<70?[(o[0][0]+o[1][0])/2,o[0][1]]:o[o.length-1]).sort((a,b)=>abs(b[0]-haken)-abs(a[0]-haken))[0]; // nicht unter dem Kranhaken
+  if(!sitz)return;
+  const links=rueck('eule'),z=1.25,col={b:'#a9794a',d:'#7d5532',w:'#f6e7c4',k:INK,o:'#ffb02e'},[x,y]=sitz;
+  if(p<4000||p>26000){ // gleitet lautlos, nur ab und zu ein Flügelschlag
+    const f=p<4000?Math.pow(1-p/4000,1.7):Math.pow((p-26000)/4000,1.5),weg=(p<4000)===links?340+extra:-extra-20,k=p<3300&&p%1500>600?0:Math.floor(p/170)%2;
+    return sprite(SCHWINGE[k],mix(x,weg,f)-8.5*z,mix(y-14,craneY()-24,Math.min(1,f*1.6))-Math.sin(f*3.1)*5,z,false,col);
+  }
+  const h=hash(Math.floor(p/1700)+7),seite=h<.3?-1:h<.6?1:0,zu=p%3900<170;
+  sprite(EULE.slice(seite?7:0),x-4.5*z,y-(seite?5:12)*z,z,false,zu&&!seite?{...col,w:col.d,k:col.d}:col);
+  if(seite)sprite(KOPF,x-4.5*z,y-12*z,z,seite<0,zu?{...col,w:col.d,k:col.d}:col);
+}
+const HOERN=[['.dr.........','drrr.....r..','drrrr...rrr.','.drrr..rrrkr','..drrrrrrrr.','...rrrrrww..','..rr....rr..'],['............','.drr.....r..','drrrr...rrr.','drrrrrrrrrkr','.dd.rrrrrrr.','....rrrrww..','.....rrrr...']];
+const HOCKT=['.drr.....','drrrr..r.','dr.rr.rrr','dr..r.rkr','drr.rrrr.','.drrrrwn.','..rrrrww.','..rrrrww.','..rrrrr..','..rr.rr..'];
+function eichhorn(T,digits){ // klettert an der ersten Ziffer hoch, springt oben von Zahl zu Zahl und an der letzten wieder herunter
+  const p=active('eichhorn');if(p<0)return;
+  const da=[0,1,2,3].filter(d=>digits[d]),a=da[0],b=da[da.length-1];if(a==null)return;
+  let o=[].concat(...da.map(d=>oben(digits[d],d)));
+  const li=ORIGIN[a]+(digits[a]&48?-3:39),re=ORIGIN[b]+55,links=rueck('eichhorn'),z=1.3,col={r:'#c4622f',d:'#8f3e1e',w:'#fff0d8',k:INK,n:'#7a4a24'};
+  let hin=li,her=re;if(links){o=o.slice().reverse();hin=re;her=li}
+  const start=links?340+extra:-extra-20,ziel=links?-extra-20:340+extra,n=o.length,SP=520,ruhig=(24000-10800-(n-1)*SP)/n,d=links?-1:1;
+  const lauf=(x,y,takt,flip)=>sprite(HOERN[Math.floor(p/takt)%2],x-6*z,y-7*z,z,flip,col);
+  const klettern=(x,y,ab)=>gedreht(x,y,(links?1:-1)*(ab?-1:1)*Math.PI/2,()=>lauf(x,y+3.5*z,90,links));
+  if(p<3000)return lauf(mix(start,hin,p/3000),224,90,links);
+  if(p<5400){const f=(p-3000)/2400;return f<.88?klettern(hin,mix(220,o[0][1]+4,f/.88)):lauf(mix(hin,o[0][0],(f-.88)/.12),o[0][1],90,links)}
+  let q=p-5400;
+  for(let i=0;i<n;i++){
+    if(q<ruhig){
+      const knabbert=q%360<180;sprite(HOCKT,o[i][0]-4.5*z,o[i][1]-10*z+(knabbert?0:.4),z,(links?1:0)!==(q>ruhig*.35&&q<ruhig*.6&&i%2?1:0),col);return;
+    }
+    q-=ruhig;
+    if(i<n-1){
+      if(q<SP){const f=q/SP,A=o[i],B=o[i+1],w=abs(B[0]-A[0]);gedreht(mix(A[0],B[0],f),mix(A[1],B[1],f)-Math.sin(f*Math.PI)*Math.min(12,4+w*.14)-4,d*(f-.5)*.9,()=>sprite(HOERN[0],mix(A[0],B[0],f)-6*z,mix(A[1],B[1],f)-Math.sin(f*Math.PI)*Math.min(12,4+w*.14)-7*z,z,links,col));return}
+      q-=SP;
+    }
+  }
+  const e=o[n-1];
+  if(q<2400){const f=q/2400;return f<.12?lauf(mix(e[0],her,f/.12),e[1],90,links):klettern(her,mix(e[1]+4,220,(f-.12)/.88),true)}
+  lauf(mix(her,ziel,Math.min(1,(q-2400)/3000)),224,90,links);
+}
+const FUCHS=['.............d..d..','.............oo.oo.','.ww..........ooooo.','wwwoo.......oookook','wwooooooooooooowwwk','.wooooooooooooowww.','...ooooooooooooww..','....oooooooooo.....'];
+const PFOTEN=[['.....d.d.....d.d...','....d...d...d...d..'],['......dd.....dd....','......dd.....dd....']];
+function fuchsX(p){ // [x, nach links?]
+  const links=rueck('fuchs'),L=-extra-30,R=330+extra,von=links?R:L,zu=links?L:R,d=links?-1:1,stop=links?160:140;
+  return [p<8000?mix(von,stop,p/8000):p<11000?stop:p<12100?stop+d*24*(p-11000)/1100:p<14200?stop+d*24:mix(stop+d*24,zu,(p-14200)/7800),links];
+}
+function fuchs(){ // bleibt stehen, lauscht und springt auf eine Maus, die immer entkommt
+  const p=active('fuchs');if(p<0)return;
+  const [x,links]=fuchsX(p),z=1.35,d=links?-1:1,col={o:'#e8772e',w:'#fff3df',d:'#6b4330',k:INK},steht=p>=8000&&p<14200;
+  const bild=y=>sprite(FUCHS.concat(PFOTEN[steht?1:Math.floor(p/150)%2]),x,y,z,links,col),m=x+9.5*z;
+  if(p>8600&&p<14800){ // Maus
+    const t=p<11900?0:(p-11900)/2900,mx=(links?160:140+19*z)+d*(26+t*70)+(t?0:Math.sin(p/300)*1.5);
+    if(p<11600||t)box(mx-2,221.6,4.4,2.4,'#b9b2ad'),box(mx+(d>0?1.6:-1.8),220.6,1.4,1.4,'#e9a8a8'),box(mx+(d>0?-4.6:2.4),223,2.8,.7,'#e9a8a8');
+  }
+  if(p>=11000&&p<12100){const f=(p-11000)/1100,h=Math.sin(f*Math.PI)*24;return gedreht(m,224-h-6*z,d*(f*1.5-.55),()=>bild(224-10*z-h))}
+  if(p>=12100&&p<13100)return gedreht(m,220,d*.32,()=>bild(224-10*z+1));
+  if(steht&&p<11000)gedreht(m,224,d*(p%1500<750?.05:-.03),()=>bild(224-10*z));else bild(224-10*z);
+}
+const WASCH=['.............g..g..','.............gggg..','.gk.........gwwwwg.','ggkgk......gkekkek.','kgkgkgggggggggwwwwk','.gkgkggggggggggww..','....gggggggggggg...','....gggggggggggg...'];
+const TATZEN=[['.....k..k....k..k..','....k....k..k....k.'],['......kk......kk...','......kk......kk...']];
+const GUCKT=['gg.....gg','ggggggggg','gwwwgwwwg','kkekgkekk','kkkkwkkkk','.wwwkwww.','..wwwww..','.ggggggg.','gggwwwggg','kggwwwggk','.ggwwwgg.','.ggggggg.','.kkk.kkk.'];
+function waschbaer(){ // steigt in die Mülltonne, guckt unter dem Deckel hervor und wirft Müll heraus
+  const p=active('waschbaer');if(p<0)return;
+  const z=1.3,col={g:'#8d97a5',k:'#2a2f3a',w:'#eef1f5',e:'#ffffff'},da=tonneX!=null,X=da?tonneX+9:246,geht=x=>sprite(WASCH.concat(TATZEN[Math.floor(p/160)%2]),x-9.5*z,224-10*z,z,true,col);
+  if(p<4200)return geht(mix(345+extra,X,p/4200));
+  if(p>21000)return geht(mix(X,-extra-30,(p-21000)/7000));
+  const t=p-4200,zu=p%3300<150?{...col,e:col.k}:col;
+  if(!da){sprite(GUCKT,X-4.5*z,224-13*z,z,false,zu);const y=224-5.4*z-(p%700<350?2.4:0);box(X-2,y,4,3,'#e2483d');return}
+  const deckel=D.tonnen[0].deckel,hoch=4+3*Math.sin(t/900)*Math.min(1,t/900);
+  box(X-10,196.5,20,7,INK);box(X-8.5,200.5,17,2.5,'#1a1e28'); // offene Tonne
+  g.save();path([[X-30,150],[X+30,150],[X+30,203],[X-30,203]]);g.clip();sprite(GUCKT,X-4.5*z,203-hoch-3.6*z,z,false,zu);g.restore();
+  box(X-9,203,18,1.5,D.tonnen[0].farbe);
+  const by=203.6-hoch-3.6*z;gedreht(X,by,Math.sin(t/900)*.12,()=>{box(X-11,by-3.6,22,4.4,INK);box(X-10,by-2.8,20,2.8,deckel)});
+  for(let i=0;i<4;i++){ // Dose, Bananenschale, Knochen, Papier
+    const q=(t-1500-i*3600)/1100;if(q<0||t>16300)continue;
+    const f=Math.min(1,q),x=X-10-f*(16+i*9),y=mix(199,222,f*f)-Math.sin(f*Math.PI)*10;
+    gedreht(x,y,f*5,()=>{if(i===0)box(x-1.6,y-2.4,3.4,4.6,'#e2483d'),box(x-1.6,y-.6,3.4,1,'#fff');if(i===1)box(x-3,y-.8,6,1.6,'#ffd84a'),box(x-.8,y-2.6,1.6,4,'#ffd84a');if(i===2)box(x-3,y-.7,6,1.4,'#f3ece0'),box(x-3.6,y-1.6,1.6,3.2,'#f3ece0'),box(x+2.2,y-1.6,1.6,3.2,'#f3ece0');if(i===3)box(x-2,y-2,4,4,'#cfd8e2')});
+  }
 }
 const PLANE=['ww..............','www.............','wwwwwwwwwwwwww..','wrrwbwbwbwbwbwkw','.wwwwwwwwwwwwww.','.....gggg.......','....ggg.........'];
 const BIRD=[['k...k','.k.k.','..k..'],['.....','kk.kk','..k..']];
@@ -810,8 +930,19 @@ function schnuppen(){ // vor dem Himmel, aber hinter Kran, Hochhaus, Ziffern und
 const rueck=kind=>(force&&force.kind===kind?Math.floor(force.at/1000):Math.floor(hash(zyklus(kind)*7+EVENTS[kind][2])*2))%2===1;
 const HELI=['........k.......','r.....yyyyyy....','rr...yyyyyyybbb.','yyyyyyyyyyyybbbb','rr...ryrryrryyyy','......yyyyyyyyy.','.......k....k...','.....kkkkkkkkkkk'];
 const DOPPEL=['....rrrrrrrr....','.....k..h.k.....','r....k.hh.k.....','rr..rrrrrrrrrr..','rrrrwwwwwwwwwrg.','..rrrrrrrrrrrr..','....rrrrrrrr....','.......k..k.....','.......kkkk.....'];
-function hubschrauber(top,tall,L,R){ // fliegt ein, bleibt kurz stehen, leuchtet nachts die Baustelle ab und fliegt weiter
+function flugzeug(){ // weit weg: hinter Hochhaus, Kran, Ziffern und Schildern
+  const top=-y0/S,L=-extra-30,R=350+extra,tall=isTall(),dark=pal.el<-4,p=active('flugzeug');
+  if(p>=0){
+    const links=rueck('flugzeug'),x=links?mix(R,L,p/20000):mix(L,R,p/20000),y=tall?top*.8:3-p/20000*2;
+    for(let i=0;i<14;i++)box(links?x+19+i*4:x-5-i*4,y+3.5,4.05,1.4,'rgba(255,255,255,'+(dark?.18:.5)*(1-i/14)+')');
+    sprite(PLANE,x,y,1.15,links,dark?{w:'#8c9dbd',r:'#a34a52',b:'#ffe3a0',k:'#ffe3a0',g:'#5f7090'}:{w:'#ffffff',r:'#e2483d',b:'#2f6ea8',k:'#2f6ea8',g:'#c3d0da'});
+    if(p%1000<180)box(x+(links?9.4:7),y+7,2,2,'#ff4a4a');
+    if(p%1000>500&&p%1000<620)box(links?x+16.4:x,y-1.5,2,2,'#fff');
+  }
+}
+function hubschrauber(){ // ganz vorn, auch der Lichtkegel. Er fliegt ein, bleibt kurz stehen, leuchtet nachts die Baustelle ab und fliegt weiter
   const p=active('hubschrauber');if(p<0)return;
+  const top=-y0/S,tall=isTall(),L=-extra-30,R=350+extra;
   const links=rueck('hubschrauber'),a=links?R:L,b=links?L:R,halt=turm()?200:150,z=1.8,steht=ramp(p,7000,8200)-ramp(p,14500,15700);
   const x=p<8000?mix(a,halt,1-Math.pow(1-p/8000,1.6)):p<15000?halt+Math.sin((p-8000)/900)*3:mix(halt+Math.sin(7000/900)*3,b,Math.pow((p-15000)/8000,1.6)),y=(tall?top*.72:14)+Math.sin(p/600)*1.6;
   if(steht>0&&pal.el<-3){
@@ -837,17 +968,9 @@ function doppeldecker(top,tall,L,R){ // zieht ein Banner hinter sich her
 let T0=0; // Uhrzeit des Bildes
 function skyLife(T){
   T0=T;
-  const top=-y0/S,L=-extra-30,R=320+extra+30,tall=isTall(),dark=pal.el<-4;
+  const top=-y0/S,L=-extra-30,R=320+extra+30,tall=isTall();
   visitors(top,tall);
-  let p=active('flugzeug');
-  if(p>=0){
-    const links=rueck('flugzeug'),x=links?mix(R,L,p/20000):mix(L,R,p/20000),y=tall?top*.8:3-p/20000*2;
-    for(let i=0;i<14;i++)box(links?x+19+i*4:x-5-i*4,y+3.5,4.05,1.4,'rgba(255,255,255,'+(dark?.18:.5)*(1-i/14)+')');
-    sprite(PLANE,x,y,1.15,links,dark?{w:'#8c9dbd',r:'#a34a52',b:'#ffe3a0',k:'#ffe3a0',g:'#5f7090'}:{w:'#ffffff',r:'#e2483d',b:'#2f6ea8',k:'#2f6ea8',g:'#c3d0da'});
-    if(p%1000<180)box(x+(links?9.4:7),y+7,2,2,'#ff4a4a');
-    if(p%1000>500&&p%1000<620)box(links?x+16.4:x,y-1.5,2,2,'#fff');
-  }
-  hubschrauber(top,tall,L,R);
+  let p;
   doppeldecker(top,tall,L,R);
   p=active('voegel');
   if(p>=0)for(let i=0;i<7;i++){
@@ -1536,7 +1659,7 @@ function landen(art,T,plan){ // Orte für einen neuen Schwarm oder leer
 function stoerer(art,T,plan,t,da){ // wo kommt jemand zu nah?
   const v=schar[art].v;
   if(art==='spatzen'){
-    const l=plan?plan.jobs.filter(j=>t>j.delay).map(j=>pose(plan,j,t).x):[],k=katze();if(k)l.push(k.x+8);
+    const l=plan?plan.jobs.filter(j=>t>j.delay).map(j=>pose(plan,j,t).x):[],k=katze();if(k)l.push(k.x+8);if(active('fuchs')>=0)l.push(fuchsX(active('fuchs'))[0]+10);
     return l.filter(x=>v.some(o=>abs(o.x-x)<30));
   }
   const b=baumLage(T),l=plan&&plan.lift&&t>-3000&&t<19000||wechsel&&wechsel.p>17000||b.auf>=0||b.ab>=0||force&&force.kind===art&&da>9000;
@@ -1581,7 +1704,7 @@ function draw(T,digits,plan,t){
     [[0,0,m,HP],[W-m,0,m,HP],[0,HP-m,W,m]].forEach(r=>g.drawImage(vorn,...r,...r)); // Ränder füllen
     g.translate(Math.round(k*Math.cos(ms*.05)),Math.round(k*.6*Math.sin(ms*.07)));
   }
-  schnuppen();
+  schnuppen();flugzeug();
   g.drawImage(vorn,0,0);
   fenster(T);
   skyLife(T);
@@ -1593,17 +1716,19 @@ function draw(T,digits,plan,t){
   voegelSitzen('tauben',T,plan,t);
   baum(T);
   mitteZeichnen(T,teil);
+  fledermaus(T,digits);eule(T,digits);eichhorn(T,digits);
   boards(T);
   solar(T);fass();
   schneemann();
   kerzen(T);festSchmuck(T);
   voegelSitzen('spatzen',T,plan,t);
   werteSchilder();
-  cat();
+  cat();fuchs();waschbaer();
   ufo();
   versetzt(polX(),0,()=>polier(T,!!plan));if(schirm){schirm.l+=polX();schirm.r+=polX()}
   if(plan)trupp(plan,t);
   stechuhr(T);
+  hubschrauber();
   weather();
   lunch(T);
   g.restore();
@@ -1980,7 +2105,7 @@ function beispiel(){
 let takt=0,kalTakt=0,uhr=0,laeuft=false;
 // Namen der Überraschungen in der Konfiguration (hide)
 const ARTEN={lunch:'mittag',ufo:'ufo',bike:'fahrrad',fighters:'jagd',spaceship:'raumschiff',balloon:'ballon',clock_out:'feierabend',cat:'katze',plane:'flugzeug',helicopter:'hubschrauber',biplane:'doppeldecker',
-  sparrows:'spatzen',pigeons:'tauben',birds:'voegel',shooting_star:'schnuppe',meteor_shower:'regen',fireworks:'feuerwerk',windows:'fenster',holidays:'feste',tree:'baumauf'};
+  sparrows:'spatzen',pigeons:'tauben',birds:'voegel',shooting_star:'schnuppe',meteor_shower:'regen',fireworks:'feuerwerk',windows:'fenster',holidays:'feste',tree:'baumauf',bats:'fledermaus',owl:'eule',squirrel:'eichhorn',raccoon:'waschbaer',fox:'fuchs'};
 const MITTEN={hourly:'wechsel',wall:'mauer',mixer:'mischer',jackhammer:'hammer',traffic_light:'ampel',hourglass:'sanduhr',dots:'punkte'};
 function sprache(){
   const l=(H&&H.locale)||{},s=(C.language&&C.language!=='auto'?C.language:l.language||(H&&H.language)||navigator.language||'en');
@@ -1990,7 +2115,7 @@ function sprache(){
   zwoelf=C.time_format==='12'||C.time_format!=='24'&&(l.time_format==='12'||l.time_format!=='24'&&l.time_format!=='system'&&/^en-US|^en$/.test(l.language||'')&&!!H);
 }
 function einstellen(){
-  E={mitte:MITTEN[C.center]||'wechsel',takt:{rare:'selten',often:'oft'}[C.frequency]||'normal',baum:C.christmas_tree!==false,aus:(C.hide||[]).map(k=>ARTEN[k]).filter(Boolean),banner:{text:C.banner_text||'',datum:C.banner_date||''}};
+  E={mitte:MITTEN[C.center]||'wechsel',takt:{rare:'selten',often:'oft'}[C.frequency]||'normal',baum:C.christmas_tree!==false,aus:[].concat(...(C.hide||[]).map(k=>k==='animals'?WILD:ARTEN[k]||[])),banner:{text:C.banner_text||'',datum:C.banner_date||''}};
   mitte=E.mitte;
   FARBEN={};(C.calendars||[]).forEach(k=>{if(k&&k.entity)FARBEN[k.name||(H?nameVon(H,k.entity):k.entity)]=k.color||GRUND});
   PLUGINS().forEach(p=>Object.assign(FARBEN,p.colors||{}));
@@ -2016,11 +2141,15 @@ const vorfuehrung={
     if(FESTTAGE[k]){himmel(force&&force.sky?force.zurueck:mode);festTest=+FESTTAGE[k](new Date().getFullYear());festBis=Date.now()+20000;return}
     const kind=ARTEN[k];if(!EVENTS[kind])return;
     lapse=0;
-    const el=sun(skyTime()).el,need=EVENTS[kind][3],soll=need==='tag'&&el<2?1:need==='nacht'&&el>-9?3:0;
+    const el=sun(skyTime()).el,need=EVENTS[kind][3],soll=need==='tag'&&el<2?1:need==='nacht'&&el>-9?3:need==='abend'&&(el<-9||el>4)?2:0;
     const vorher=!!(force&&force.sky),zurueck=vorher?force.zurueck:mode;
     if(soll)himmel(soll);
     fensterTest=-1;schau=null;skyKey='';
     force={kind,at:Date.now()+(kind==='schnuppe'?700:0),sky:!!soll||vorher,zurueck};schar.spatzen=schar.tauben=null;
+    if(WILD.indexOf(kind)>=0){ // braucht eine fertige Uhr: Wird gleich umgebaut, zeigt sie solange die ruhige Zeit dieser Minute
+      merk={};offset=back=0;const n=Date.now(),m=Math.floor(n/60000),r=ruhe(m),A=m*60000+r[0],E1=m*60000+r[1],dauer=EVENTS[kind][2];
+      if(n<A||n+dauer>E1){offset=A+100-n;back=A+dauer+200}
+    }
     if(kind==='spatzen'){umbau(naechste());offset-=9000} // sie fliegen auf, wenn die Arbeiter kommen
   },
   end(){himmel(0);festBis=offset=back=0;fensterTest=-1;schau=null;mitte=E.mitte}

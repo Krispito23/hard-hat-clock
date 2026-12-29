@@ -2,8 +2,9 @@
 import {SURPRISES} from './editor.js';
 
 const FESTE=[['halloween','Halloween','Halloween'],['easter','Ostern','Easter'],['maypole','Maibaum','Maypole'],['christmas','Heiligabend','Christmas Eve'],['tree','Weihnachtsbaum aufstellen','Putting up the Christmas tree']];
+const TIERE=[['squirrel','Eichhörnchen','Squirrel'],['bats','Fledermäuse','Bats'],['owl','Eule','Owl'],['fox','Fuchs','Fox'],['raccoon','Waschbär','Raccoon']];
 const CENTER=[['wall','Mauer','Brick wall'],['mixer','Betonmischer','Concrete mixer'],['jackhammer','Presslufthammer','Jackhammer'],['traffic_light','Ampel','Traffic light'],['hourglass','Sanduhr','Hourglass'],['dots','Punkte','Dots']];
-const SKY=[['1','Tag','Day'],['2','Abend','Evening'],['3','Nacht','Night']];
+const SKY=[['4','Morgen','Morning'],['1','Tag','Day'],['2','Abend','Evening'],['3','Nacht','Night']];
 const FOLD=20000,RESET=300000; // folds up after 20 seconds, back to normal after 5 minutes without a tap
 
 export function createShowcase(root,scene){
@@ -25,7 +26,7 @@ export function createShowcase(root,scene){
     const c=scene.showcase;bar.textContent='';
     button(t('Nächste Minute','Next minute'),()=>c.minute());
     button(t('Großer Umbau','Big rebuild'),()=>c.rebuild());
-    select(t('Überraschung …','Surprise …'),SURPRISES.filter(s=>s[0]!=='holidays'&&s[0]!=='windows').concat(FESTE),(v,s)=>{if(v)c.surprise(v);s.value=''});
+    select(t('Überraschung …','Surprise …'),SURPRISES.filter(s=>s[0]!=='holidays'&&s[0]!=='animals'&&s[0]!=='windows').concat(TIERE,FESTE),(v,s)=>{if(v)c.surprise(v);s.value=''});
     button(t('Hochhaus-Bild','Tower picture'),()=>c.picture());
     center=select(t('Mitte: normal','Center: normal'),CENTER.map(([v,d,e])=>[v,'Mitte: '+d,'Center: '+e]),v=>c.center(v));
     sky=select(t('Himmel: echt','Sky: real'),SKY.map(([v,d,e])=>[v,'Himmel: '+d,'Sky: '+e]),v=>c.sky(v));
