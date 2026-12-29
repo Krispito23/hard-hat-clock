@@ -2,8 +2,8 @@ export const CSS=`:host{display:block;position:relative;min-height:0}
 ha-card{display:block;position:relative;height:100%;overflow:hidden;background:#0a1730;color:#f3f6fb;color-scheme:dark}
 *{box-sizing:border-box}
 canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block;border-radius:inherit}
-#kal{position:absolute;left:0;right:0;bottom:0;padding:0 12px 12px;font:16px/1.3 "Trebuchet MS","Avenir Next",system-ui,sans-serif;overflow-y:auto;-webkit-overflow-scrolling:touch}
-#tage{display:grid;grid-gap:0 10px;height:100%}
+#kal{position:absolute;display:flex;flex-direction:column;left:0;right:0;bottom:0;padding:0 12px 12px;font:16px/1.3 "Trebuchet MS","Avenir Next",system-ui,sans-serif;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#tage{display:grid;grid-gap:0 10px;flex:1 1 0;min-height:0}
 .tag{position:relative;margin-top:12px;background:rgba(9,18,38,.86);border-radius:6px;display:flex;flex-direction:column;min-height:0}
 .tag h2{margin:0;padding:4px 12px;height:52px;font-size:18px;line-height:1.2;background:#22395c;border-radius:6px 6px 0 0;display:flex;justify-content:space-between;align-items:center;white-space:nowrap}
 .tag h2 div{min-width:0}.tag h2 strong{display:block;overflow:hidden;text-overflow:ellipsis}.tag h2 span{display:block;font-size:15px;font-weight:400}.tag h2 b{font-size:18px;margin-left:8px}
@@ -27,7 +27,12 @@ canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block;borde
 .balken .an .wer{flex:none;overflow:visible;margin-left:6px}.balken .wer b{box-shadow:0 0 0 2px #fff;height:20px;width:20px;line-height:20px;font-size:13px}
 .vorbei{opacity:.45}.frei{color:#a9b8cf}
 #info{position:sticky;bottom:0;margin:6px 0 0;padding:4px 10px;font-size:14px;text-align:center;background:rgba(9,18,38,.86);border-radius:6px;z-index:2}
-.flach #tage{height:auto}.flach .tag{min-height:118px;margin-top:8px}.flach .tag ul{overflow:visible}.flach .tag h2{height:46px;padding:1px 12px}.flach .tag li{padding:5px 0}
-.schmal #tage{height:auto}.schmal .tag ul{overflow:visible}.schmal .tag h2{flex:none}.schmal .tag{min-height:auto}
+#kal.flach,#kal.schmal{display:block}.flach .tag{min-height:118px;margin-top:8px}.flach .tag ul{overflow:visible}.flach .tag h2{height:46px;padding:1px 12px}.flach .tag li{padding:5px 0}
+.schmal .tag ul{overflow:visible}.schmal .tag h2{flex:none}.schmal .tag{min-height:auto}
+#demo{position:absolute;top:8px;left:8px;right:8px;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;font:16px/1.2 "Trebuchet MS","Avenir Next",system-ui,sans-serif;pointer-events:none}
+#demo button,#demo select{pointer-events:auto;margin:3px;height:40px;padding:0 12px;font:inherit;color:#f3f6fb;background:rgba(9,18,38,.88);border:1px solid rgba(255,255,255,.28);border-radius:20px;cursor:pointer;max-width:100%}
+#demo select{max-width:210px}#demo option{background:#101828;color:#f3f6fb}
+#demo button:active{background:#ffd23f;color:#101828}
+#demo .auf,#demo.zu *{display:none}#demo.zu{justify-content:flex-end}#demo.zu .auf{display:block;width:44px;padding:0;opacity:.6}
 [hidden]{display:none!important}
 `;

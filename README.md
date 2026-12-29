@@ -16,7 +16,7 @@ I saw the SegmentCrew project on Instagram and wanted it as a screensaver for Ho
 ## What you see
 
 - **Clock** built from beams that the workers and the crane swap every minute. The part in the middle changes every hour: brick wall, concrete mixer, jackhammer, traffic light or hourglass. You can also fix one, or use plain dots.
-- **Sky** that follows the sun at your Home Assistant location, with moon phase, clouds, rain, snow, fog and lightning from your weather entity.
+- **Sky** that follows the sun at your Home Assistant location, with moon phase, clouds, rain, snow, fog and lightning from your weather entity. Shooting stars need a clear sky.
 - **Calendar** with the next days, a color for every calendar and the forecast for each day.
 - **Neon sign** on the tower: weather, any entity, a countdown or your own text.
 - **Rain barrel, solar panel, windsock and thermometer**, each driven by a sensor you choose. Without a sensor they are not there.
@@ -70,8 +70,8 @@ banner_date: "2027-07-10"
 | `rain_entity` | rain today or a total counter. The barrel shows the rain of today and is full at 20 mm | no barrel |
 | `solar_entity` | W/m², lux or sunshine hours | no panel |
 | `wind_entity` | wind sensor or weather entity | wind of the weather entity |
-| `temperature_entity` | outdoor temperature | no thermometer |
-| `temperature_minmax` | `false` hides the high and low of the day | `true` |
+| `temperature_entity` | outdoor temperature, shown with the high and low of the day | no thermometer |
+| `temperature_minmax` | `false` hides the whole thermometer, even if a sensor is selected | `true` |
 | `signs` | list of `entity`, `name`, `icon`, `color` | |
 | `bin_calendars` | list of calendars with waste collections, see below | |
 | `bins` | list of `name`, `color` (black, yellow, brown, blue, green, red, orange) and either `keyword` or `entity`, see below | |
@@ -87,6 +87,11 @@ banner_date: "2027-07-10"
 | `language`, `time_format` | `auto`, `de`, `en` and `auto`, `24`, `12` | `auto` |
 | `height` | height in pixels | automatic |
 | `demo` | `true` always shows example data | |
+| `showcase` | `true` shows buttons for trying things out, see below | `false` |
+
+### Showcase mode
+
+Switch on `showcase` (in the editor under *Appearance*) to get a bar of buttons in the card: build the next minute, the big rebuild from 19:59 to 20:00, any surprise, the pictures in the tower, the part in the middle, the sky by day, evening or night, and a whole day as a time lapse. Your own values stay as they are. The bar folds up into a small 🎬 button, and the clock returns to the real time by itself.
 
 ### Waste bins
 
@@ -134,7 +139,7 @@ window.hardHatClockPlugins.push({
 
 ## Deutsch
 
-Eine animierte Baustelle als Karte für Home Assistant: Kleine Bauarbeiter bauen jede Minute die Uhr um, darunter steht der Kalender. Wetter, Regentonne, Solarpanel, Windhose, Thermometer, Schilder und Mülltonnen richten sich nach den Entitäten, die du in den Einstellungen der Karte auswählst. Die Oberfläche ist auf Deutsch, wenn Home Assistant auf Deutsch steht.
+Eine animierte Baustelle als Karte für Home Assistant: Kleine Bauarbeiter bauen jede Minute die Uhr um, darunter steht der Kalender. Wetter, Regentonne, Solarpanel, Windhose, Thermometer, Schilder und Mülltonnen richten sich nach den Entitäten, die du in den Einstellungen der Karte auswählst. Die Oberfläche ist auf Deutsch, wenn Home Assistant auf Deutsch steht. Im Vorführmodus (Einstellungen der Karte, *Darstellung*) erscheinen Knöpfe, mit denen du Umbau, Überraschungen, Himmel und Zeitraffer sofort ansehen kannst.
 
 Die Idee stammt von [SegmentCrew](https://github.com/pcupit/SegmentCrew), einer Uhr für den ESP32. Dieses Projekt wurde komplett mit [Claude](https://claude.ai) erstellt.
 

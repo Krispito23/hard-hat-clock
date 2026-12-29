@@ -1,5 +1,6 @@
 import {createScene} from './scene.js';
 import {CSS} from './style.js';
+import {createShowcase} from './showcase.js';
 import {configForm,stubConfig} from './editor.js';
 
 const VERSION='__VERSION__';
@@ -10,6 +11,7 @@ class HardHatClock extends HTMLElement{
     const root=this.attachShadow({mode:'open'});
     root.innerHTML='<style>'+CSS+'</style><ha-card><canvas id="c" role="img" aria-label="Hard Hat Clock"></canvas><div id="kal" hidden><div id="tage"></div><p id="info" hidden></p></div></ha-card>';
     this._scene=createScene(root);
+    this._showcase=createShowcase(root,this._scene);root.querySelector('ha-card').appendChild(this._showcase.bar);
     this._measure=()=>this._layout();
     this._observer=new ResizeObserver(()=>this._size());
     this._visible=()=>document.hidden?this._scene.stop():this._scene.start();
@@ -27,8 +29,9 @@ class HardHatClock extends HTMLElement{
     // Without any entity the card shows example data, so the card picker and a fresh card are never empty
     const c=this._config,empty=!c.weather_entity&&!(c.calendars||[]).length;
     this._scene.config(c,c.demo===true||c.demo!==false&&empty);
+    this._showcase.update(c.showcase===true);
   }
-  set hass(hass){this._hass=hass;this._scene.hass(hass)}
+  set hass(hass){this._hass=hass;this._scene.hass(hass);if(this._config)this._showcase.update(this._config.showcase===true)}
   get hass(){return this._hass}
   set layout(l){this._layoutName=l;if(this.isConnected)this._layout()}
   get layout(){return this._layoutName}
@@ -41,7 +44,7 @@ class HardHatClock extends HTMLElement{
   disconnectedCallback(){
     this._observer.disconnect();
     removeEventListener('resize',this._measure);document.removeEventListener('visibilitychange',this._visible);
-    this._scene.stop();
+    this._showcase.stop();this._scene.stop();
   }
   _layout(){
     if(!this.isConnected||!this._config)return;

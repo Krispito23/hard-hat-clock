@@ -1,26 +1,60 @@
 // Settings form. Home Assistant draws it from this description.
 const DE={
   weather_entity:'Wetter',calendars:'Kalender',entity:'Entität',name:'Name',color:'Farbe',icon:'Symbol (Emoji)',
-  _site:'Auf der Baustelle',rain_entity:'Regentonne: Regensensor',solar_entity:'Solarpanel: Sonnenstrahlung oder Sonnenstunden',wind_entity:'Windhose: Windsensor',temperature_entity:'Thermometer am Kran: Außentemperatur',temperature_minmax:'Höchst- und Tiefstwert anzeigen',
+  _site:'Auf der Baustelle',rain_entity:'Regentonne: Regensensor',solar_entity:'Solarpanel: Sonnenstrahlung oder Sonnenstunden',wind_entity:'Windhose: Windsensor',temperature_entity:'Thermometer am Kran: Außentemperatur',temperature_minmax:'Thermometer anzeigen',
   _boards:'Schilder und Mülltonnen',signs:'Schilder',bin_calendars:'Müllkalender',keyword:'Stichwort im Müllkalender',bins:'Mülltonnen',warning_entities:'Wetterwarnungen',dwd_online:'Warnungen des DWD aus dem Internet holen',
   _tower:'Leuchtschild am Hochhaus',sign_content:'Inhalt',sign_entity:'Entität für das Leuchtschild',sign_text:'Eigener Text',sign_name:'Untere Zeile',sign_icon:'Symbol (Emoji)',sign_color:'Farbe',
   _banner:'Banner am Doppeldecker',banner_text:'Text oder Anlass',banner_date:'Countdown bis',
   _fun:'Uhr und Überraschungen',center:'Mitte der Uhr',frequency:'Überraschungen',hide:'Nicht zeigen',christmas_tree:'Weihnachtsbaum (1. Advent bis 6. Januar)',
-  _more:'Darstellung',language:'Sprache',time_format:'Uhrzeit',height:'Höhe in Pixeln (leer: automatisch)',demo:'Beispieldaten zeigen'
+  _more:'Darstellung',language:'Sprache',time_format:'Uhrzeit',height:'Höhe in Pixeln',demo:'Beispieldaten zeigen',showcase:'Vorführmodus: Knöpfe in der Karte zeigen'
 };
 const EN={
   weather_entity:'Weather',calendars:'Calendars',entity:'Entity',name:'Name',color:'Color',icon:'Icon (emoji)',
-  _site:'On the site',rain_entity:'Rain barrel: rain sensor',solar_entity:'Solar panel: irradiance or sunshine hours',wind_entity:'Windsock: wind sensor',temperature_entity:'Thermometer on the crane: outdoor temperature',temperature_minmax:'Show high and low of the day',
+  _site:'On the site',rain_entity:'Rain barrel: rain sensor',solar_entity:'Solar panel: irradiance or sunshine hours',wind_entity:'Windsock: wind sensor',temperature_entity:'Thermometer on the crane: outdoor temperature',temperature_minmax:'Show the thermometer',
   _boards:'Signs and bins',signs:'Signs',bin_calendars:'Waste calendars',keyword:'Keyword in the waste calendar',bins:'Waste bins',warning_entities:'Weather warnings',dwd_online:'Fetch German weather service (DWD) warnings online',
   _tower:'Neon sign on the tower',sign_content:'Content',sign_entity:'Entity for the neon sign',sign_text:'Your text',sign_name:'Second line',sign_icon:'Icon (emoji)',sign_color:'Color',
   _banner:'Banner behind the biplane',banner_text:'Text or occasion',banner_date:'Countdown to',
   _fun:'Clock and surprises',center:'Center of the clock',frequency:'Surprises',hide:'Do not show',christmas_tree:'Christmas tree (first Advent to January 6)',
-  _more:'Appearance',language:'Language',time_format:'Time format',height:'Height in pixels (empty: automatic)',demo:'Show example data'
+  _more:'Appearance',language:'Language',time_format:'Time format',height:'Height in pixels',demo:'Show example data',showcase:'Showcase mode: show buttons in the card'
 };
-const HELP_DE={calendars:'Jeder Kalender bekommt einen Namen und eine Farbe.',rain_entity:'Zeigt den Regen von heute, voll bei 20 mm. Leer: keine Tonne.',solar_entity:'W/m², Lux oder fertige Sonnenstunden. Leer: kein Panel.',wind_entity:'Leer: Wind aus der Wetter-Entität, falls vorhanden.',temperature_entity:'Leer: kein Thermometer.',
-  warning_entities:'Sensoren der Integrationen DWD-Wetterwarnungen oder Meteoalarm.',dwd_online:'Schickt dafür den gerundeten Standort von Home Assistant an api.brightsky.dev.',bin_calendars:'Zum Beispiel von Waste Collection Schedule, aus einer ICS-Datei oder dein Familienkalender. Bio, Papier, Gelbe Tonne, Restmüll und Glas werden erkannt.',bins:'Nur nötig für eigene Namen und Farben. Je Tonne entweder ein Stichwort aus dem Müllkalender oder ein Sensor.',banner_date:'Mit Datum: „Noch 12 Tage bis …“, ohne Datum nur der Text.'};
-const HELP_EN={calendars:'Give every calendar a name and a color.',rain_entity:'Shows the rain of today, full at 20 mm. Empty: no barrel.',solar_entity:'W/m², lux or sunshine hours. Empty: no panel.',wind_entity:'Empty: wind from the weather entity, if it has one.',temperature_entity:'Empty: no thermometer.',
-  warning_entities:'Sensors of the DWD Weather Warnings or Meteoalarm integrations.',dwd_online:'Sends the rounded location of Home Assistant to api.brightsky.dev.',bin_calendars:'For example from Waste Collection Schedule, an ICS file or your family calendar. Organic, paper, recycling, trash and glass are recognized.',bins:'Only needed for your own names and colors. Each bin uses either a keyword from the waste calendar or a sensor.',banner_date:'With a date: "12 days until …", without one just the text.'};
+const HELP_DE={
+  weather_entity:'Bestimmt den Himmel, das Leuchtschild und die Vorhersage im Kalender. Keine Wetter-Entität ausgewählt: Der Himmel bleibt klar und es gibt keine Vorhersage.',
+  calendars:'Jeder Kalender bekommt einen Namen und eine Farbe. Kein Kalender ausgewählt: Die Baustelle füllt die ganze Karte.',
+  rain_entity:'Die Tonne zeigt den Regen von heute und ist bei 20 mm voll. Kein Sensor ausgewählt: Die Regentonne wird nicht angezeigt.',
+  solar_entity:'Möglich sind W/m², Lux oder fertige Sonnenstunden. Kein Sensor ausgewählt: Das Solarpanel wird nicht angezeigt.',
+  wind_entity:'Kein Sensor ausgewählt: Die Windhose nimmt den Wind aus der Wetter-Entität. Hat auch die keinen Wind, wird die Windhose nicht angezeigt.',
+  temperature_entity:'Zeigt die Temperatur von jetzt und den Höchst- und Tiefstwert von heute. Kein Sensor ausgewählt: Das Thermometer wird nicht angezeigt.',
+  temperature_minmax:'Ausgeschaltet: Das ganze Thermometer verschwindet, auch wenn ein Sensor ausgewählt ist.',
+  signs:'Zeigt beliebige Entitäten als Schilder. Keine Schilder angelegt: Es werden keine angezeigt.',
+  bin_calendars:'Zum Beispiel von Waste Collection Schedule, aus einer ICS-Datei oder dein Familienkalender. Bio, Papier, Gelbe Tonne, Restmüll und Glas werden erkannt. Kein Kalender ausgewählt: Es erscheinen nur Tonnen, die unten einen eigenen Sensor haben.',
+  bins:'Nur nötig für eigene Namen und Farben. Je Tonne entweder ein Stichwort aus dem Müllkalender oder ein Sensor.',
+  warning_entities:'Sensoren der Integrationen DWD-Wetterwarnungen oder Meteoalarm. Kein Sensor ausgewählt: Warnungen erscheinen nur, wenn der Schalter darunter an ist.',
+  dwd_online:'Schickt dafür den gerundeten Standort von Home Assistant an api.brightsky.dev.',
+  sign_entity:'Wird nur gebraucht, wenn beim Inhalt „Entität“ ausgewählt ist.',
+  banner_text:'Kein Text eingetragen: Der Doppeldecker zeigt einen Gruß.',
+  banner_date:'Mit Datum steht auf dem Banner „Noch 12 Tage bis …“. Kein Datum ausgewählt: Es steht nur der Text darauf.',
+  height:'Keine Höhe eingetragen: Die Karte wählt die passende Höhe selbst.',
+  demo:'Zeigt erfundene Werte statt deiner eigenen.',
+  showcase:'Mit den Knöpfen kannst du Umbau, Überraschungen, Himmel und Zeitraffer sofort ansehen. Deine Werte bleiben echt, danach läuft wieder die echte Uhrzeit.'};
+const HELP_EN={
+  weather_entity:'Drives the sky, the neon sign and the forecast in the calendar. No weather entity selected: the sky stays clear and there is no forecast.',
+  calendars:'Give every calendar a name and a color. No calendar selected: the site fills the whole card.',
+  rain_entity:'The barrel shows the rain of today and is full at 20 mm. No sensor selected: the rain barrel is not shown.',
+  solar_entity:'W/m², lux or sunshine hours. No sensor selected: the solar panel is not shown.',
+  wind_entity:'No sensor selected: the windsock uses the wind of the weather entity. If that has no wind either, the windsock is not shown.',
+  temperature_entity:'Shows the current temperature and the high and low of today. No sensor selected: the thermometer is not shown.',
+  temperature_minmax:'Switched off: the whole thermometer disappears, even if a sensor is selected.',
+  signs:'Shows any entities as signs. No signs added: none are shown.',
+  bin_calendars:'For example from Waste Collection Schedule, an ICS file or your family calendar. Organic, paper, recycling, trash and glass are recognized. No calendar selected: only bins with their own sensor below appear.',
+  bins:'Only needed for your own names and colors. Each bin uses either a keyword from the waste calendar or a sensor.',
+  warning_entities:'Sensors of the DWD Weather Warnings or Meteoalarm integrations. No sensor selected: warnings only appear if the switch below is on.',
+  dwd_online:'Sends the rounded location of Home Assistant to api.brightsky.dev.',
+  sign_entity:'Only needed if the content is set to "Entity".',
+  banner_text:'No text entered: the biplane shows a greeting.',
+  banner_date:'With a date the banner says "12 days until …". No date selected: it shows just the text.',
+  height:'No height entered: the card picks a suitable height.',
+  demo:'Shows made-up values instead of your own.',
+  showcase:'The buttons let you watch the rebuild, surprises, sky and time lapse right away. Your values stay real, and afterwards the clock returns to the real time.'};
 
 const german=()=>{
   const ha=document.querySelector('home-assistant'),l=(ha&&ha.hass&&(ha.hass.locale&&ha.hass.locale.language||ha.hass.language))||navigator.language||'en';
@@ -29,7 +63,7 @@ const german=()=>{
 const list=(de,...o)=>({select:{mode:'dropdown',options:o.map(([value,d,e])=>({value,label:de?d:e}))}});
 const COLORS=[['#2e7d32','Grün','Green'],['#8bc34a','Hellgrün','Light green'],['#1e88e5','Blau','Blue'],['#59c8ff','Hellblau','Light blue'],['#ab47bc','Lila','Purple'],['#ff6c92','Rosa','Pink'],['#e53935','Rot','Red'],['#ff9800','Orange','Orange'],['#ffd23f','Gelb','Yellow'],['#90a4ae','Grau','Gray']];
 const NEON=[['#ffd23f','Gelb','Yellow'],['#5dff8a','Grün','Green'],['#59e6ff','Blau','Blue'],['#ff6a5a','Rot','Red'],['#ff8af0','Rosa','Pink'],['#ffffff','Weiß','White']];
-const SURPRISES=[['balloon','Heißluftballon','Balloon'],['bike','Fahrrad vor dem Mond','Bike in front of the moon'],['biplane','Doppeldecker','Biplane'],['birds','Vogelschwarm','Flock of birds'],['cat','Katze','Cat'],['clock_out','Feierabend an der Stechuhr','Clocking out'],['fighters','Raumjäger','Space fighters'],['fireworks','Feuerwerk','Fireworks'],['helicopter','Hubschrauber','Helicopter'],['holidays','Halloween, Ostern, Maibaum','Halloween, Easter, maypole'],['lunch','Mittagspause','Lunch break'],['meteor_shower','Sternschnuppenregen','Meteor shower'],['pigeons','Tauben auf dem Kran','Pigeons on the crane'],['plane','Flugzeug','Plane'],['shooting_star','Sternschnuppe','Shooting star'],['spaceship','Raumschiff','Spaceship'],['sparrows','Spatzen auf der Plattform','Sparrows on the platform'],['ufo','Ufo','UFO'],['windows','Bilder im Hochhaus','Pictures in the tower windows']];
+export const SURPRISES=[['balloon','Heißluftballon','Balloon'],['bike','Fahrrad vor dem Mond','Bike in front of the moon'],['biplane','Doppeldecker','Biplane'],['birds','Vogelschwarm','Flock of birds'],['cat','Katze','Cat'],['clock_out','Feierabend an der Stechuhr','Clocking out'],['fighters','Raumjäger','Space fighters'],['fireworks','Feuerwerk','Fireworks'],['helicopter','Hubschrauber','Helicopter'],['holidays','Halloween, Ostern, Maibaum','Halloween, Easter, maypole'],['lunch','Mittagspause','Lunch break'],['meteor_shower','Sternschnuppenregen','Meteor shower'],['pigeons','Tauben auf dem Kran','Pigeons on the crane'],['plane','Flugzeug','Plane'],['shooting_star','Sternschnuppe','Shooting star'],['spaceship','Raumschiff','Spaceship'],['sparrows','Spatzen auf der Plattform','Sparrows on the platform'],['ufo','Ufo','UFO'],['windows','Bilder im Hochhaus','Pictures in the tower windows']];
 
 export function configForm(){
   const de=german(),L=de?DE:EN,HELP=de?HELP_DE:HELP_EN,text={text:{}};
@@ -67,7 +101,8 @@ export function configForm(){
         {name:'language',selector:list(de,['auto','Wie Home Assistant','Like Home Assistant'],['de','Deutsch','German'],['en','Englisch','English'])},
         {name:'time_format',selector:list(de,['auto','Wie Home Assistant','Like Home Assistant'],['24','24 Stunden','24 hours'],['12','12 Stunden','12 hours'])},
         {name:'height',selector:{number:{min:200,max:3000,mode:'box',unit_of_measurement:'px'}}},
-        {name:'demo',selector:{boolean:{}}}])
+        {name:'demo',selector:{boolean:{}}},
+        {name:'showcase',selector:{boolean:{}}}])
     ],
     computeLabel:s=>L[s.name]||s.title||s.name,
     computeHelper:s=>HELP[s.name]

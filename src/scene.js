@@ -29,7 +29,7 @@ const latest=j=>j.passY?(j.install?4300:3300):j.mate>=0?(j.install?3800:1800):(j
 const pickup=j=>j.mate<0?BOUND:j.passY?5400:4000;
 const walkX=(j,t)=>t<=j.delay?j.edge:t>=j.arrival?j.base:j.edge+(j.base-j.edge)*(t-j.delay)/(j.arrival-j.delay);
 
-function makePlan(from,to,seed,extra,hour){
+function makePlan(from,to,seed,extra,kran){
   const L=-35-extra, R=355+extra, jobs=[];
   const rnd=()=>seed=(Math.imul(1664525,seed)+1013904223)>>>0;
   for(let d=0;d<4;d++)for(let i=0;i<7;i++){
@@ -38,9 +38,9 @@ function makePlan(from,to,seed,extra,hour){
     jobs.push({d,i,cx:ORIGIN[d]+CX[i],cy:CY[i],mate:-1,edge:seed>>>31?R:L,lane:jobs.length%3,
       install:!!(to[d]>>i&1),base:0,passY:0,delay:0,arrival:0,leave:0,exitX:0});
   }
-  // Zur vollen Stunde übernimmt der Kran einen Balken in seiner Reichweite
+  // Zur vollen Stunde übernimmt der Kran einen Balken in seiner Reichweite, außer er hat gerade die Abrissbirne am Seil
   let lift=null;
-  if(hour){
+  if(kran){
     const worth=j=>(j.install?4:0)+(j.i===0?2:0)+(tilted(j.i)?0:1);
     lift=jobs.filter(j=>j.cx<craneX()+craneLen()-6).sort((a,b)=>worth(b)-worth(a))[0]||null;
     if(lift)jobs.splice(jobs.indexOf(lift),1);
@@ -305,12 +305,12 @@ function crane(x,y,c,lamp){
   if(lamp)box(x-1,y-24,2,2,'#ff5a4a');
 }
 function scenery(){
-  const ms=skyTime(),now=Date.now(),key=lapse?Math.floor(now/60):mode+'/'+Math.floor(now/15000)+'/'+(active('fahrrad')>=0);
+  const ms=skyTime(),now=Date.now(),key=lapse?Math.floor(now/60):mode+'/'+Math.floor((now+7500)/15000)+'/'+(active('fahrrad')>=0);
   if(key===skyKey)return;
   skyKey=key;
   // Sehr langsames Wandern schützt das Display vor Einbrennen
   ox=x0+Math.round(Math.sin(now/420000)*2*S);oy=y0+Math.round(Math.cos(now/310000)*2*S);
-  const s=sun(ms);const dicht=DICHT[lage()]||0;pal=palette(s.el,dicht);pal.el=s.el;pal.star*=Math.max(0,1-dicht*1.6);const c=pal.raw;
+  const s=sun(ms);const dicht=DICHT[lage()]||0;pal=palette(s.el,dicht);pal.el=s.el;pal.dicht=dicht;pal.star*=Math.max(0,1-dicht*1.6);const c=pal.raw;
   g=bctx;
   const l=-x0/S-4,r=320+x0/S+4,top=-y0/S-4,bot=(HP-y0)/S+4,tall=top<-60;
   for(let y=top;y<225;y+=5){
@@ -539,10 +539,11 @@ const isTall=()=>-y0/S-4<-60;
 const craneX=()=>wide()?34-extra:extra>=24?Math.max(-extra*.45-2,-22):8, craneY=()=>isTall()?(schmal()?Math.max(-66,-y0/S+62):-66):50;
 const craneLen=()=>(wide()?172:312)-craneX();
 const DEEP=262; // Haken unter der Plattform, dort wird die Last gewechselt
-function hoist(job,t,T){
-  const jib=craneY(),home=(wide()?82:134)+(wide()?34:5)*Math.sin(Date.now()/240000),rest=jib+11;
+function hoist(job,t,T,teil){
+  if(seil)return; // die Abrissbirne hängt am Seil
+  const w=wechsel,mauerZeit=!calm&&(w?w.p<23700?w.alt:w.neu:teil)==='mauer';
+  const jib=craneY(),home=mauerZeit?GX:(wide()?82:134)+(wide()?34:5)*Math.sin(Date.now()/240000),rest=jib+11;
   let x=home,y=rest,load='crate',lock=0;
-  const w=wechsel;
   if(w&&w.p>=17000){ // hebt das neue Teil für die Mitte herauf
     x=mix(home,GX,ramp(w.p,21500,23700)-ramp(w.p,27500,29500));
     y=w.p<19200?mix(rest,DEEP,ramp(w.p,17000,19000)):w.p<26200?mix(mix(DEEP,64,ramp(w.p,19200,21500)),HAKEN,ramp(w.p,23800,25800)):mix(HAKEN,rest,ramp(w.p,26200,27500));
@@ -564,7 +565,7 @@ function hoist(job,t,T){
   }
   else{
     const p=baumLage(T).auf;
-    if(p>=0){x=mix(home,baumX(),ramp(p,0,1400)-ramp(p,9000,11000));y=p<7600?seilHoehe(p,rest):rest;load=p<3100||p>8000?'crate':''}
+    if(p>=0){x=mix(home,baumX(),ramp(p,mauerZeit?700:0,1400)-ramp(p,9000,11000));y=p<7600?seilHoehe(p,rest):rest;load=p<3100||p>8000?'crate':''}
   }
   g.save();g.beginPath();g.rect(0,0,W,Math.round(oy+225*S));g.clip();
   box(x-3,jib,6,2,pal.crane);
@@ -727,6 +728,7 @@ function active(kind){
   if(force&&force.kind===kind)return now>=force.at&&now-force.at<e[2]?now-force.at:-1;
   if(calm||!e[1]||aus(kind))return -1;
   if(e[3]==='tag'&&pal.el<0||e[3]==='nacht'&&pal.el>-7)return -1; // Sonnenstand, damit Wolken nichts ausfallen lassen
+  if((kind==='schnuppe'||kind==='regen')&&pal.dicht>=.5)return -1; // wie der Mond nur bei freiem Himmel
   if(kind==='ballon'||GROSS.indexOf(kind)>=0)return force?-1:dran(kind,now);
   const a=abstand(kind),k=Math.floor(now/a),p=now-k*a-hash(k*13+e[2])*(a-e[2]);
   return p>=0&&p<e[2]?p:-1;
@@ -1004,6 +1006,16 @@ function hourglass(ms){
 }
 
 // ---------- Weitere Teile für die Mitte: Mauer, Betonmischer, Presslufthammer, Ampel, Punkte ----------
+// Der Kran hat immer nur eins am Seil: Abrissbirne oder Haken. 1: Die Birne hängt ganz unten, 0: Sie ist weg
+function birne(T,teil){
+  const w=wechsel;
+  if(calm)return 0;
+  if(w)return w.alt==='mauer'?1-ramp(w.p,10500,12000):w.neu==='mauer'?ramp(w.p,27600,29600):0;
+  if(teil!=='mauer')return 0;
+  const p=baumLage(T).auf;
+  return p<0?1:1-ramp(p,0,700)+ramp(p,11100,12600);
+}
+let seil=0;
 // Jedes Teil bekommt die Millisekunden der laufenden Minute. frei ist falsch, solange es getragen wird oder am Haken hängt.
 const HAKEN=80,BODEN=143;
 function versetzt(dx,dy,f){const a=ox,b=oy;ox+=dx*S;oy+=dy*S;f();ox=a;oy=b}
@@ -1027,13 +1039,13 @@ function mauer(ms,frei){ // zwölf Steine, alle fünf Sekunden einer. Zur vollen
     const q=(ms-1800-i*5000)/380;if(q<0)break;
     stein(i,0,calm||q>=1?0:-26*(1-q*q));
   }
-  if(calm||!frei)return;
+  if(!seil||!frei)return;
   let a=.26*Math.sin(ms*Math.PI/1000),len=22;
   const weit=.78;
   if(ms>56800){len=mix(22,70,ramp(ms,57400,58900));a=mix(a,-weit,ramp(ms,56800,58600));if(ms>59000)a=-weit*Math.cos((ms-59000)/1000*Math.PI/2)}
   else if(ms<3000){const e=1-ramp(ms,900,3000);len=mix(22,70,e);a=mix(a,weit*.8*Math.sin(Math.min(1,ms/800)*Math.PI/2),e)}
   // Das Seil hängt an einer Laufkatze am Ausleger. Je höher der Kran, desto länger das Seil und desto flacher der Schwung
-  const oben=craneY()+4,X=GX+Math.sin(a)*len,lang=50+len-oben,Y=oben+Math.sqrt(lang*lang-(X-GX)*(X-GX));
+  const oben=craneY()+4,weg=Math.sin(a)*len,lang=50+len-oben,X=GX+weg*seil,Y=mix(oben+9,oben+Math.sqrt(lang*lang-weg*weg),seil);
   g.strokeStyle=pal.shade;line(GX,oben,X,Y,2.2);g.strokeStyle='#c3ccd4';line(GX,oben,X,Y,.9);
   box(GX-6,oben-4,12,5,pal.shade);box(GX-5,oben-3.2,10,3,'#ffb02e');
   disc(X,Y,7.2,pal.shade);disc(X,Y,6,'#5d6874');box(X-3.5,Y-3.5,2.5,2.5,'#b9c6d2');
@@ -1094,6 +1106,7 @@ const TEILE={mauer:['Mauer',mauer],mischer:['Betonmischer',mischer],hammer:['Pre
 const REIHE=['mauer','mischer','hammer','ampel','sanduhr'];
 let mitte=TEILE[E.mitte]?E.mitte:'wechsel';
 let wechsel=null; // läuft in den ersten 30 Sekunden jeder Stunde: altes Teil weg, neues Teil her
+const mitteUm=T=>mitte==='wechsel'?REIHE[(Math.floor(T/3600000)%5+5)%5]:mitte;
 function mitteStellen(T){
   const p=((T%3600000)+3600000)%3600000,n=Math.floor(T/3600000);
   const teil=k=>mitte==='wechsel'?REIHE[((n+k)%5+5)%5]:mitte;
@@ -1211,15 +1224,14 @@ function solar(T){
     else{line(wx+9,224,wx+9,199,1.4);box(wx+6.5,219,5,5,'#d9a441')}
   }
 }
-function thermometer(){ // hängt am Kranmast, kleine Schilder zeigen Höchst- und Tiefstwert (abschaltbar)
-  if(!D.temp)return;
-  const w={grad:D.temp.jetzt},m=C.temperature_minmax===false?[w.grad,w.grad]:[D.temp.min,D.temp.max];
+function thermometer(){ // hängt am Kranmast, kleine Schilder zeigen Höchst- und Tiefstwert 
+  if(!D.temp||C.temperature_minmax===false)return;
+  const w={grad:D.temp.jetzt},m=[D.temp.min,D.temp.max];
   const x=craneX()+.2,hoch=isTall(),oben=hoch?4:82,h=hoch?48:84,rechts=hoch,platz=hoch||extra+craneX()>=26;
   const lo=Math.min(-15,m[0]-3),hi=Math.max(40,m[1]+3),Y=v=>oben+h*(hi-v)/(hi-lo),c=w.grad<=0?'#59b8ff':w.grad<25?'#ff5a4a':'#ff3a2a';
   box(x-4.4,oben-4,8.8,h+14,INK);box(x-3.4,oben-3,6.8,h+12,'#f4f1e6');
   box(x-1.5,oben-1.4,3,h+3,'#c9d2da');box(x-1,Y(w.grad),2,oben+h+3-Y(w.grad),c);disc(x,oben+h+4.6,3,c);
   for(let v=Math.ceil(lo/10)*10;v<=hi;v+=10)box(x+1.8,Y(v)-.3,1.6,.7,v?'#5d6874':INK);
-  if(C.temperature_minmax===false)return;
   const u=Math.min(unit(),1.35*S)/S;let a=Y(m[1]),b=Y(m[0]);const d=12.6*u-(b-a);if(d>0){a-=d/2;b+=d/2}
   [[m[1],a,'#ff8a7a','▲'],[m[0],b,'#8fd0ff','▼']].forEach(z=>{
     const y=Y(z[0]);box(x-4.4,y-.6,8.8,1.2,z[2]);
@@ -1319,7 +1331,8 @@ function stechuhr(T){
 // ---------- Weihnachten: Baum auf dem Kranausleger, Adventskerzen, Adventskalender im Hochhaus ----------
 // Der Baum steht vom 1. Advent bis zum 6. Januar. Er lässt sich in den Einstellungen abschalten.
 const advent1=j=>new Date(j,11,24-new Date(j,11,24).getDay()-21);
-const festtag=T=>new Date(T);
+let festTest=0,festBis=0; // Vorführung eines Festes
+const festtag=T=>new Date(Date.now()<festBis?festTest:T);
 const kerzenAn=d=>{const a=advent1(d.getFullYear());return d.getMonth()<10||d<a||d.getMonth()===11&&d.getDate()>26?0:Math.min(4,1+Math.floor((tag0(d)-a+7200000)/604800000))};
 const BAUMAUF=16500,BAUMAB=15000;
 function baumLage(T){ // da: steht er? auf/ab: Millisekunden seit Beginn von Aufbau oder Abbau
@@ -1524,7 +1537,16 @@ function voegelSitzen(art,T,plan,t){
 function draw(T,digits,plan,t){
   scenery();
   T0=T;
+  const teil=mitteStellen(T),ms=((T%60000)+60000)%60000;
+  seil=birne(T,teil);
   g.drawImage(back2,0,0);
+  const stoss=seil>.5&&ms<800&&(wechsel?wechsel.alt:teil)==='mauer';
+  g.save();
+  if(stoss){ // Einschlag der Abrissbirne: Die Baustelle wackelt kurz, Himmel und Kalender bleiben ruhig
+    const f=1-ms/800,k=f*f*2.4*S,m=Math.ceil(2.5*S);
+    [[0,0,m,HP],[W-m,0,m,HP],[0,HP-m,W,m]].forEach(r=>g.drawImage(vorn,...r,...r)); // Ränder füllen
+    g.translate(Math.round(k*Math.cos(ms*.05)),Math.round(k*.6*Math.sin(ms*.07)));
+  }
   schnuppen();
   g.drawImage(vorn,0,0);
   fenster(T);
@@ -1533,8 +1555,7 @@ function draw(T,digits,plan,t){
   const lit=[];
   digits.forEach((m,d)=>BARS.forEach((v,i)=>{if(m>>i&1)lit.push(v.map(p=>[ORIGIN[d]+p[0],65+p[1]]))}));
   bars(lit);
-  const teil=mitteStellen(T);
-  hoist(plan&&plan.lift,t,T);
+  hoist(plan&&plan.lift,t,T,teil);
   voegelSitzen('tauben',T,plan,t);
   baum(T);
   mitteZeichnen(T,teil);
@@ -1551,6 +1572,7 @@ function draw(T,digits,plan,t){
   stechuhr(T);
   weather();
   lunch(T);
+  g.restore();
 }
 function trupp(plan,t){
   const ps=plan.jobs.map(j=>pose(plan,j,t));
@@ -1565,10 +1587,10 @@ function trupp(plan,t){
 // ---------- Uhr ----------
 let offset=0,back=0,cache={},last=0,lastSec=-1;
 function planFor(min){
-  const key=min+'/'+extra;
+  const stunde=new Date(min).getMinutes()===0,birne=stunde&&!calm&&mitteUm(min-1)==='mauer',key=min+'/'+extra+'/'+birne;
   if(!cache[key]){
     if(Object.keys(cache).length>4)cache={};
-    cache[key]=makePlan(face(min-60000),face(min),(min/60000*2654435761)>>>0,extra,new Date(min).getMinutes()===0);
+    cache[key]=makePlan(face(min-60000),face(min),(min/60000*2654435761)>>>0,extra,stunde&&!birne);
   }
   return cache[key];
 }
@@ -1591,7 +1613,7 @@ function loop(ts){
   let T=Date.now()+offset;
   if(offset&&T>=back){offset=0;T=Date.now();dirty=true}
   if(force&&Date.now()-force.at>EVENTS[force.kind][2]+(force.kind==='feuerwerk'?0:300)){
-    const sky=force.sky;force=null;if(sky){mode=0;skyKey=''}dirty=true;
+    const sky=force.sky,zurueck=force.zurueck||0;force=null;if(sky){mode=zurueck;skyKey=''}dirty=true;
   }
   render(T);
 }
@@ -1648,9 +1670,9 @@ let termine=[],kalInfo='',geladen=false;
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function zeigeKalender(){
   const box=$('tage');if($('kal').hidden)return;
-  const w=VW,heute=tag0(new Date()),jetzt=new Date(),spalten=w<600?1:Math.max(3,Math.min(7,Math.floor(w/195))),kal=$('kal'),flach=w>=600&&kal.clientHeight<290,rolle=kal.scrollTop;
+  const w=VW,heute=tag0(new Date()),jetzt=new Date(),kal=$('kal'),flach=w>=600&&VH<430,spalten=w<600?1:Math.max(3,Math.min(7,Math.floor(w/(flach?195:185)))),rolle=kal.scrollTop;
   kal.className=w<600?'schmal':flach?'flach':''; // schmal und Handy quer: der ganze Kalender scrollt
-  const reihen=flach||w>=600&&spalten<5&&kal.clientHeight>400?2:1,n=w<600?7:Math.min(8,spalten*reihen); // hochkant zwei Reihen
+  const reihen=spalten<5&&(flach||w>=600&&kal.clientHeight>400)?2:1,n=w<600?7:Math.min(8,spalten*reihen); // hochkant zwei Reihen
   box.style.gridTemplateColumns='repeat('+spalten+',minmax(0,1fr))';box.style.gridAutoRows=w<600||flach?'auto':'minmax(0,1fr)';
   box.textContent='';
   const an=(e,von,bis)=>e.von<bis&&(e.bis>von||(+e.bis===+e.von&&e.von>=von));
@@ -1911,7 +1933,7 @@ function beispiel(){
 let takt=0,kalTakt=0,uhr=0,laeuft=false;
 // Namen der Überraschungen in der Konfiguration (hide)
 const ARTEN={lunch:'mittag',ufo:'ufo',bike:'fahrrad',fighters:'jagd',spaceship:'raumschiff',balloon:'ballon',clock_out:'feierabend',cat:'katze',plane:'flugzeug',helicopter:'hubschrauber',biplane:'doppeldecker',
-  sparrows:'spatzen',pigeons:'tauben',birds:'voegel',shooting_star:'schnuppe',meteor_shower:'regen',fireworks:'feuerwerk',windows:'fenster',holidays:'feste'};
+  sparrows:'spatzen',pigeons:'tauben',birds:'voegel',shooting_star:'schnuppe',meteor_shower:'regen',fireworks:'feuerwerk',windows:'fenster',holidays:'feste',tree:'baumauf'};
 const MITTEN={hourly:'wechsel',wall:'mauer',mixer:'mischer',jackhammer:'hammer',traffic_light:'ampel',hourglass:'sanduhr',dots:'punkte'};
 function sprache(){
   const l=(H&&H.locale)||{},s=(C.language&&C.language!=='auto'?C.language:l.language||(H&&H.language)||navigator.language||'en');
@@ -1926,6 +1948,36 @@ function einstellen(){
   FARBEN={};(C.calendars||[]).forEach(k=>{if(k&&k.entity)FARBEN[k.name||(H?nameVon(H,k.entity):k.entity)]=k.color||GRUND});
   PLUGINS().forEach(p=>Object.assign(FARBEN,p.colors||{}));
 }
+// ---------- Vorführmodus: Knöpfe zum Ausprobieren, siehe showcase.js ----------
+function himmel(m){force=null;mode=m;lapse=0;skyKey='';dirty=true}
+function umbau(min){ // springt kurz vor die Minute min und danach zurück zur echten Zeit
+  const p=planFor(min);offset=min-BOUND+p.first-Date.now();back=min-BOUND+p.finish+2500;
+  if(min%3600000===0&&mitte==='wechsel')back=Math.max(back,min+33000);
+  dirty=true;
+}
+const naechste=()=>(Math.floor(Date.now()/60000)+1)*60000;
+const FESTTAGE={halloween:j=>new Date(j,9,31,12),easter:j=>+ostern(j)+432e5,maypole:j=>new Date(j,4,10,12),christmas:j=>new Date(j,11,24,12)};
+const vorfuehrung={
+  minute(){umbau(naechste())},
+  rebuild(){const d=new Date();d.setHours(20,0,0,0);umbau(+d)},
+  center(k){mitte=MITTEN[k]||E.mitte;dirty=true},
+  sky(m){himmel(+m||0)},
+  lapse(){himmel(0);lapse=Date.now()},
+  picture(){fensterTest++;schau=null;const v=force;force={kind:'fenster',at:Date.now(),sky:!!(v&&v.sky),zurueck:v?v.zurueck:0}},
+  surprise(k){
+    festBis=0;
+    if(FESTTAGE[k]){himmel(force&&force.sky?force.zurueck:mode);festTest=+FESTTAGE[k](new Date().getFullYear());festBis=Date.now()+20000;return}
+    const kind=ARTEN[k];if(!EVENTS[kind])return;
+    lapse=0;
+    const el=sun(skyTime()).el,need=EVENTS[kind][3],soll=need==='tag'&&el<2?1:need==='nacht'&&el>-9?3:0;
+    const vorher=!!(force&&force.sky),zurueck=vorher?force.zurueck:mode;
+    if(soll)himmel(soll);
+    fensterTest=-1;schau=null;skyKey='';
+    force={kind,at:Date.now()+(kind==='schnuppe'?700:0),sky:!!soll||vorher,zurueck};schar.spatzen=schar.tauben=null;
+    if(kind==='spatzen'){umbau(naechste());offset-=9000} // sie fliegen auf, wenn die Arbeiter kommen
+  },
+  end(){himmel(0);festBis=offset=back=0;fensterTest=-1;schau=null;mitte=E.mitte}
+};
 function alles(){sprache();einstellen();size();if(probe)beispiel();else{kalInfo='';leseWerte();ladeKalender();zeigeKalender()}}
 let plugins=0;
 const oft=()=>{
@@ -1943,6 +1995,8 @@ return {
   start(){if(laeuft)return;laeuft=true;last=0;lastSec=-1;dirty=true;bild=requestAnimationFrame(loop);uhr=setInterval(oft,5000);takt=setInterval(zeigeKalender,60000);if(H&&!probe){kalTakt=0;oft()}else plugins=PLUGINS().length},
   stop(){laeuft=false;cancelAnimationFrame(bild);clearInterval(uhr);clearInterval(takt)},
   show(kind,sky){if(!EVENTS[ARTEN[kind]||kind])return;if(sky){mode=sky;skyKey=''}force={kind:ARTEN[kind]||kind,at:Date.now(),sky:!!sky};schar.spatzen=schar.tauben=null},
-  minute(){const min=(Math.floor(Date.now()/60000)+1)*60000,p=planFor(min);offset=min-BOUND+p.first-Date.now();back=min-BOUND+p.finish+2500;dirty=true}
+  minute:vorfuehrung.minute,
+  showcase:vorfuehrung,
+  german:()=>deutsch
 };
 }
