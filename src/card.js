@@ -18,7 +18,7 @@ class HardHatClock extends HTMLElement{
   static getStubConfig(hass){return stubConfig(hass)}
   setConfig(config){
     if(!config)throw new Error('Invalid configuration');
-    ['calendars','bins','signs','hide','warning_entities'].forEach(k=>{if(config[k]!=null&&!Array.isArray(config[k]))throw new Error('"'+k+'" must be a list')});
+    ['calendars','bins','signs','hide','warning_entities','bin_calendars'].forEach(k=>{if(config[k]!=null&&!Array.isArray(config[k]))throw new Error('"'+k+'" must be a list')});
     this._config=config;
     this._apply();
     if(this.isConnected)this._layout();

@@ -57,10 +57,8 @@ signs:
     name: Home battery
     icon: 🔋
     color: "#8bc34a"
-bins:
-  - entity: sensor.paper_bin
-    name: Paper bin
-    color: blue
+bin_calendars:
+  - calendar.waste
 banner_text: Vacation
 banner_date: "2027-07-10"
 ```
@@ -69,12 +67,14 @@ banner_date: "2027-07-10"
 | --- | --- | --- |
 | `weather_entity` | weather entity for sky, sign and forecast | |
 | `calendars` | list of `entity`, `name`, `color` | |
-| `rain_entity` | rain today or a total counter. The level comes from the statistics of the last 45 days | no barrel |
+| `rain_entity` | rain today or a total counter. The barrel shows the rain of today and is full at 20 mm | no barrel |
 | `solar_entity` | W/m², lux or sunshine hours | no panel |
 | `wind_entity` | wind sensor or weather entity | wind of the weather entity |
-| `temperature_entity` | outdoor temperature, with high and low of the day | no thermometer |
+| `temperature_entity` | outdoor temperature | no thermometer |
+| `temperature_minmax` | `false` hides the high and low of the day | `true` |
 | `signs` | list of `entity`, `name`, `icon`, `color` | |
-| `bins` | list of `entity`, `name`, `color` (black, yellow, brown, blue, green, red, orange). The state may be "in 3 days", "tomorrow", a number of days or a date | |
+| `bin_calendars` | list of calendars with waste collections, see below | |
+| `bins` | list of `name`, `color` (black, yellow, brown, blue, green, red, orange) and either `keyword` or `entity`, see below | |
 | `warning_entities` | sensors of DWD Weather Warnings or Meteoalarm | |
 | `dwd_online` | `true` fetches German weather warnings online, see Privacy | `false` |
 | `sign_content` | `weather`, `entity`, `countdown`, `text`, `none` | `weather` |
@@ -87,6 +87,28 @@ banner_date: "2027-07-10"
 | `language`, `time_format` | `auto`, `de`, `en` and `auto`, `24`, `12` | `auto` |
 | `height` | height in pixels | automatic |
 | `demo` | `true` always shows example data | |
+
+### Waste bins
+
+The bins stand on the platform from five days before the collection until noon of that day. There are three ways to get the dates:
+
+- **Calendar**: choose one or more calendars in `bin_calendars`. That can be the calendar of [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) or your family calendar. Organic, paper, recycling, trash and glass are recognized by their usual English and German names.
+- **ICS file**: add it to Home Assistant as a calendar first, with *Waste Collection Schedule* or the *Remote calendar* integration, then choose that calendar.
+- **Sensor**: give a bin an `entity`. The state may be "in 3 days", "tomorrow", a number of days or a date.
+
+For your own names and colors, list the bins. `keyword` is the text to look for in the calendar, several are separated by commas:
+
+```yaml
+bin_calendars:
+  - calendar.waste
+bins:
+  - name: Bulky waste
+    keyword: bulky, furniture
+    color: orange
+  - name: Paper bin
+    entity: sensor.paper_bin
+    color: blue
+```
 
 ## Privacy
 
