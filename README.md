@@ -9,6 +9,10 @@ An animated construction site for your Home Assistant dashboard. Every minute a 
 ![The site by day](docs/day.png)
 ![The site at night](docs/night.png)
 
+## The story behind it
+
+I saw the SegmentCrew project on Instagram and wanted it as a screensaver for Home Assistant. Then more and more was added: weather, a calendar, a rain barrel, a cat. By now it is a dashboard of its own.
+
 ## What you see
 
 - **Clock** built from beams that the workers and the crane swap every minute. The part in the middle changes every hour: brick wall, concrete mixer, jackhammer, traffic light or hourglass. You can also fix one, or use plain dots.
@@ -112,6 +116,10 @@ Eine animierte Baustelle als Karte für Home Assistant: Kleine Bauarbeiter bauen
 
 Die Idee stammt von [SegmentCrew](https://github.com/pcupit/SegmentCrew), einer Uhr für den ESP32. Dieses Projekt wurde komplett mit [Claude](https://claude.ai) erstellt.
 
+**Wie es dazu kam:** Ich habe das Projekt von SegmentCrew auf Instagram gesehen und wollte es als Bildschirmschoner für Home Assistant. Und dann kam immer mehr dazu.
+
+**Urheberrecht:** Wenn sich jemand in seinen Urheberrechten verletzt fühlt, kann er sich gerne melden, am einfachsten über ein [Issue](https://github.com/Krispito23/hard-hat-clock/issues).
+
 ## Development
 
 `npm install`, then `npm run build` writes `dist/hard-hat-clock.js`.
@@ -119,3 +127,5 @@ Die Idee stammt von [SegmentCrew](https://github.com/pcupit/SegmentCrew), einer 
 ## Credits and license
 
 MIT License. The clock, the workers and their choreography are based on [SegmentCrew](https://github.com/pcupit/SegmentCrew) for the ESP32, Copyright (c) 2026 SegmentCrew contributors. See [LICENSE](LICENSE).
+
+If you feel that this project infringes your copyright, please get in touch by opening an [issue](https://github.com/Krispito23/hard-hat-clock/issues).
