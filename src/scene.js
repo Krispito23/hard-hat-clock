@@ -704,11 +704,11 @@ function schneemann(){
 }
 
 // ---------- Überraschungen ----------
-// [Name, Abstand, Dauer] in ms. Je Zeitfenster kommt jede einmal zu einem zufälligen Zeitpunkt.
+// [Name, Abstand, Dauer] in ms. Je Zeitfenster kommt jede einmal, aber nur in den ruhigen Sekunden zwischen zwei Umbauten.
 const EVENTS={
   mittag:['Mittagspause',0,20000,'tag'],ufo:['Ufo',1200000,22000,'nacht'],fahrrad:['Fahrrad vor dem Mond',1140000,21000,'nacht'],jagd:['Raumjäger',900000,7100,'nacht'],
-  raumschiff:['Raumschiff',1020000,8000,'nacht'],ballon:['Heißluftballon',1500000,48000,'tag'],feierabend:['Feierabend an der Stechuhr',0,30000],
-  katze:['Katze',360000,26000],flugzeug:['Flugzeug',420000,20000],hubschrauber:['Hubschrauber',780000,23000],doppeldecker:['Doppeldecker',600000,34000,'tag'],spatzen:['Spatzen auf der Plattform',0,32000,'tag'],tauben:['Tauben auf dem Kran',0,16000,'tag'],voegel:['Vogelschwarm',300000,15000,'tag'],
+  raumschiff:['Raumschiff',1020000,8000,'nacht'],ballon:['Heißluftballon',1500000,30000,'tag'],feierabend:['Feierabend an der Stechuhr',0,30000],
+  katze:['Katze',360000,26000],flugzeug:['Flugzeug',420000,20000],hubschrauber:['Hubschrauber',780000,23000],doppeldecker:['Doppeldecker',600000,30000,'tag'],spatzen:['Spatzen auf der Plattform',0,32000,'tag'],tauben:['Tauben auf dem Kran',0,16000,'tag'],voegel:['Vogelschwarm',300000,15000,'tag'],
   schnuppe:['Sternschnuppe',60000,1300,'nacht'],regen:['Sternschnuppenregen',840000,9000,'nacht'],feuerwerk:['Feuerwerk',0,16000,'nacht'],
   fenster:['Bilder im Hochhaus',240000,22000],baumauf:['Weihnachtsbaum aufstellen',0,16500],baumab:['Weihnachtsbaum abbauen',0,15000]};
 let force=null;
@@ -718,17 +718,40 @@ let E={mitte:'wechsel',takt:'normal',baum:true,aus:[],banner:{text:'',datum:''}}
 const aus=kind=>E.aus.indexOf(kind)>=0;
 const abstand=kind=>Math.max(EVENTS[kind][1]*TAKT[E.takt],EVENTS[kind][2]*1.5),zyklus=kind=>Math.floor(Date.now()/abstand(kind));
 // Die großen Überraschungen am Himmel teilen sich einen Zeitplan, damit nie zwei zugleich kommen.
-// Je Abschnitt ist höchstens eine an der Reihe, immer im ersten Viertel, danach ist einige Minuten Ruhe.
+// Je Abschnitt ist höchstens eine an der Reihe, möglichst früh, danach ist einige Minuten Ruhe.
 const GROSS=['fahrrad','jagd','raumschiff','ufo'],ABSCHNITT=270000;
-function dran(kind,now){
-  const a=ABSCHNITT*TAKT[E.takt],k=Math.floor(now/a);
-  if(kind==='ballon'){if(k%6)return -1}
-  else{ // jede Runde kommt jede einmal, in wechselnder Reihenfolge
-    const runde=Math.floor(k/4),folge=GROSS.map((x,i)=>[hash(runde*17+i*5),x]).sort((x,y)=>x[0]-y[0]);
-    if(folge[k%4][1]!==kind)return -1;
+const imPlan=kind=>kind==='ballon'||GROSS.indexOf(kind)>=0,laenge=kind=>imPlan(kind)?ABSCHNITT*TAKT[E.takt]:abstand(kind);
+function anDerReihe(kind,k){
+  if(kind==='ballon')return k%6===0;
+  const runde=Math.floor(k/4),folge=GROSS.map((x,i)=>[hash(runde*17+i*5),x]).sort((x,y)=>x[0]-y[0]); // jede Runde kommt jede einmal, in wechselnder Reihenfolge
+  return folge[k%4][1]===kind;
+}
+// Ruhige Zeit einer Minute: vom Abgang der Arbeiter (zur vollen Stunde auch nach dem Wechsel der Mitte) bis zu ihrem nächsten Auftritt
+let merk={},merkFuer='';
+function ruhe(m){
+  const t=m*60000;
+  return merk['r'+m]||(merk['r'+m]=[Math.max(planFor(t).finish-BOUND,mitte==='wechsel'&&!calm&&m%60===0?30000:3000),Math.min(planFor(t+60000).first+60000-BOUND,56800)]);
+}
+// Von diesen kommt je Minute höchstens eine, die vorderen haben Vorrang. Sternschnuppe und Hochhaus-Bilder stören nicht.
+const RANG=['fahrrad','jagd','raumschiff','ufo','ballon','regen','doppeldecker','hubschrauber','flugzeug','voegel','katze'];
+function belegt(m,kind){
+  const zeit=EVENTS[kind][3];
+  return RANG.slice(0,Math.max(0,RANG.indexOf(kind))).some(x=>{
+    if(aus(x)||zeit&&EVENTS[x][3]&&EVENTS[x][3]!==zeit)return false;
+    const a=laenge(x);
+    for(let k=Math.floor(m*60000/a);k*a<(m+1)*60000;k++){const b=beginn(x,k);if(b>=0&&Math.floor(b/60000)===m)return true}
+    return false;
+  });
+}
+function beginn(kind,k){ // Startzeit im Zeitfenster k oder -1
+  const key=kind+k;if(merk[key]!=null)return merk[key];
+  if(imPlan(kind)&&!anDerReihe(kind,k))return merk[key]=-1;
+  const a=laenge(kind),von=k*a,bis=von+a,dauer=EVENTS[kind][2],m0=Math.floor(von/60000),n=Math.floor((bis-1)/60000)-m0+1,z=hash(k*13+dauer),los=imPlan(kind)?0:Math.floor(z*n);
+  for(let voll=0;voll<2;voll++)for(let i=0;i<n;i++){ // erst freie Minuten, sonst zusammen mit einer anderen Überraschung
+    const m=m0+(los+i)%n,r=ruhe(m),A=Math.max(m*60000+r[0],von),B=Math.min(m*60000+r[1],bis)-dauer;
+    if(B>=A&&(voll||!belegt(m,kind)))return merk[key]=A+hash(k*7+dauer)*(B-A);
   }
-  const p=now-k*a-hash(k*13+7)*a*.25;
-  return p>=0&&p<EVENTS[kind][2]?p:-1;
+  return merk[key]=-1;
 }
 function active(kind){
   const now=Date.now(),e=EVENTS[kind];
@@ -736,9 +759,11 @@ function active(kind){
   if(calm||!e[1]||aus(kind))return -1;
   if(e[3]==='tag'&&pal.el<0||e[3]==='nacht'&&pal.el>-7)return -1; // Sonnenstand, damit Wolken nichts ausfallen lassen
   if((kind==='schnuppe'||kind==='regen')&&pal.dicht>=.5)return -1; // wie der Mond nur bei freiem Himmel
-  if(kind==='ballon'||GROSS.indexOf(kind)>=0)return force?-1:dran(kind,now);
-  const a=abstand(kind),k=Math.floor(now/a),p=now-k*a-hash(k*13+e[2])*(a-e[2]);
-  return p>=0&&p<e[2]?p:-1;
+  if(offset||force&&imPlan(kind))return -1; // Vorführung läuft
+  const art=[extra,mitte,E.takt,E.aus,zwoelf].join();
+  if(art!==merkFuer||Object.keys(merk).length>600){merk={};merkFuer=art}
+  const b=beginn(kind,Math.floor(now/laenge(kind)));
+  return b>=0&&now>=b&&now<b+e[2]?now-b:-1;
 }
 function sprite(rows,x,y,z,flip,col){
   rows.forEach((row,j)=>{for(let i=0;i<row.length;i++){
@@ -800,7 +825,7 @@ function hubschrauber(top,tall,L,R){ // fliegt ein, bleibt kurz stehen, leuchtet
 }
 function doppeldecker(top,tall,L,R){ // zieht ein Banner hinter sich her
   const p=active('doppeldecker');if(p<0)return;
-  const links=rueck('doppeldecker'),z=1.9,f=p/34000,y=(tall?top*.6:10)+Math.sin(p/900)*3,d=links?1:-1;
+  const links=rueck('doppeldecker'),z=1.9,f=p/30000,y=(tall?top*.6:10)+Math.sin(p/900)*3,d=links?1:-1;
   const s=(force||zyklus('doppeldecker')%3?bannerText(T0):'')||fensterListe(T0).concat([[]])[0].filter(q=>q.t).map(q=>q.t)[0]||TX.gruss(9),u=11*S;g.font='800 '+u+'px '+FONT;
   const w=Math.max(34,g.measureText(s).width/S+10),x=links?mix(R,L-w-30,f):mix(L-20,R+w+30,f),heck=links?x+16*z:x,an=heck+d*9,von=links?an:an-w,welle=q=>Math.sin(p/170-(q*d+0)/11)*.9;
   g.strokeStyle='#dfe6ee';line(heck,y+7,an,y+8+welle(0),.6);
@@ -912,7 +937,7 @@ function visitors(top,tall){
   bike();
   const L=-extra-50,R=320+extra+50;
   let p=active('ballon');
-  if(p>=0)balloon(mix(L,R,p/48000),(tall?top*.5:32)+Math.sin(p/2600)*4,p);
+  if(p>=0)balloon(mix(L,R,p/30000),(tall?top*.5:32)+Math.sin(p/2600)*4,p);
   p=active('jagd');
   if(p>=0){
     const base=tall?top*.45:42,at=(q,k)=>[mix(L,R+90,q),base+Math.sin(q*14+k)*(tall?22:9)];
@@ -1206,7 +1231,7 @@ function werteSchilder(){
   const o=orte();let ende=o.links?0:233;
   if(!o.links&&tonnenLinks<ende+3)ende=tonnenLinks-3;
   if(D.regen&&D.regen.heute>=.1){const e=schildchen(komma(D.regen.heute)+' mm',o.links?wand()+5.4:ende,170.5,'#a9e2ff',o.links?'links':'rechts');ende=e[0]-2}
-  if(D.sonne!=null)schildchen('☀ '+komma(D.sonne)+' h',o.links?o.s:Math.min(o.s+18,ende),172,'#ffe27a',o.links?'':'rechts');
+  if(D.sonne!=null)schildchen('☀ '+komma(D.sonne)+' h',o.links?o.s:Math.min(o.s+18,ende),170.5,'#ffe27a',o.links?'':'rechts');
 }
 function solar(T){
   if(D.sonne==null)return;
@@ -1310,7 +1335,7 @@ function schildText(){ // [groß, klein, Farbe] oder leer
 function feier(T){ // um 17:01, 17:11 und 17:21 Uhr oder über den Knopf
   const p=active('feierabend');if(p>=0)return p;
   if(calm||lapse||aus('feierabend'))return -1;
-  const d=new Date(T),q=d.getSeconds()*1000+d.getMilliseconds()-22000;
+  const d=new Date(T),q=d.getSeconds()*1000+d.getMilliseconds()-14000;
   return d.getHours()===17&&[1,11,21].indexOf(d.getMinutes())>=0&&q>=0&&q<30000?q:-1;
 }
 function stechuhr(T){
@@ -1598,7 +1623,7 @@ let offset=0,back=0,cache={},last=0,lastSec=-1;
 function planFor(min){
   const stunde=new Date(min).getMinutes()===0,birne=stunde&&!calm&&mitteUm(min-1)==='mauer',key=min+'/'+extra+'/'+birne;
   if(!cache[key]){
-    if(Object.keys(cache).length>4)cache={};
+    if(Object.keys(cache).length>12)cache={};
     cache[key]=makePlan(face(min-60000),face(min),(min/60000*2654435761)>>>0,extra,stunde&&!birne);
   }
   return cache[key];
