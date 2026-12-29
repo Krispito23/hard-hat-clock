@@ -2,7 +2,7 @@
 const DE={
   weather_entity:'Wetter',calendars:'Kalender',entity:'Entität',name:'Name',color:'Farbe',icon:'Symbol (Emoji)',
   _site:'Auf der Baustelle',rain_entity:'Regentonne: Regensensor',solar_entity:'Solarpanel: Sonnenstrahlung oder Sonnenstunden',wind_entity:'Windhose: Windsensor',temperature_entity:'Thermometer am Kran: Außentemperatur',temperature_minmax:'Thermometer anzeigen',
-  _boards:'Schilder und Mülltonnen',signs:'Schilder',bin_calendars:'Müllkalender',keyword:'Stichwort im Müllkalender',bins:'Mülltonnen',warning_entities:'Wetterwarnungen',dwd_online:'Warnungen des DWD aus dem Internet holen',
+  _boards:'Schilder und Mülltonnen',signs:'Schilder (bis zu vier gleichzeitig, die oberen haben Vorrang)',hide_when:'Ausblenden bei (z. B. Standby, aus, < 5)',bin_calendars:'Müllkalender',keyword:'Stichwort im Müllkalender',bins:'Mülltonnen',warning_entities:'Wetterwarnungen',dwd_online:'Warnungen des DWD aus dem Internet holen',
   _tower:'Leuchtschild am Hochhaus',sign_content:'Inhalt',sign_entity:'Entität für das Leuchtschild',sign_text:'Eigener Text',sign_name:'Untere Zeile',sign_icon:'Symbol (Emoji)',sign_color:'Farbe',
   _banner:'Banner am Doppeldecker',banner_text:'Text oder Anlass',banner_date:'Countdown bis',
   _fun:'Uhr und Überraschungen',center:'Mitte der Uhr',frequency:'Überraschungen',hide:'Nicht zeigen',christmas_tree:'Weihnachtsbaum (1. Advent bis 6. Januar)',
@@ -11,7 +11,7 @@ const DE={
 const EN={
   weather_entity:'Weather',calendars:'Calendars',entity:'Entity',name:'Name',color:'Color',icon:'Icon (emoji)',
   _site:'On the site',rain_entity:'Rain barrel: rain sensor',solar_entity:'Solar panel: irradiance or sunshine hours',wind_entity:'Windsock: wind sensor',temperature_entity:'Thermometer on the crane: outdoor temperature',temperature_minmax:'Show the thermometer',
-  _boards:'Signs and bins',signs:'Signs',bin_calendars:'Waste calendars',keyword:'Keyword in the waste calendar',bins:'Waste bins',warning_entities:'Weather warnings',dwd_online:'Fetch German weather service (DWD) warnings online',
+  _boards:'Signs and bins',signs:'Signs (up to four at a time, the first ones come first)',hide_when:'Hide when (e.g. Standby, off, < 5)',bin_calendars:'Waste calendars',keyword:'Keyword in the waste calendar',bins:'Waste bins',warning_entities:'Weather warnings',dwd_online:'Fetch German weather service (DWD) warnings online',
   _tower:'Neon sign on the tower',sign_content:'Content',sign_entity:'Entity for the neon sign',sign_text:'Your text',sign_name:'Second line',sign_icon:'Icon (emoji)',sign_color:'Color',
   _banner:'Banner behind the biplane',banner_text:'Text or occasion',banner_date:'Countdown to',
   _fun:'Clock and surprises',center:'Center of the clock',frequency:'Surprises',hide:'Do not show',christmas_tree:'Christmas tree (first Advent to January 6)',
@@ -25,7 +25,6 @@ const HELP_DE={
   wind_entity:'Kein Sensor ausgewählt: Die Windhose nimmt den Wind aus der Wetter-Entität. Hat auch die keinen Wind, wird die Windhose nicht angezeigt.',
   temperature_entity:'Zeigt die Temperatur von jetzt und den Höchst- und Tiefstwert von heute. Kein Sensor ausgewählt: Das Thermometer wird nicht angezeigt.',
   temperature_minmax:'Ausgeschaltet: Das ganze Thermometer verschwindet, auch wenn ein Sensor ausgewählt ist.',
-  signs:'Zeigt beliebige Entitäten als Schilder. Keine Schilder angelegt: Es werden keine angezeigt.',
   bin_calendars:'Zum Beispiel von Waste Collection Schedule, aus einer ICS-Datei oder dein Familienkalender. Bio, Papier, Gelbe Tonne, Restmüll und Glas werden erkannt. Kein Kalender ausgewählt: Es erscheinen nur Tonnen, die unten einen eigenen Sensor haben.',
   bins:'Nur nötig für eigene Namen und Farben. Je Tonne entweder ein Stichwort aus dem Müllkalender oder ein Sensor.',
   warning_entities:'Sensoren der Integrationen DWD-Wetterwarnungen oder Meteoalarm. Kein Sensor ausgewählt: Warnungen erscheinen nur, wenn der Schalter darunter an ist.',
@@ -44,7 +43,6 @@ const HELP_EN={
   wind_entity:'No sensor selected: the windsock uses the wind of the weather entity. If that has no wind either, the windsock is not shown.',
   temperature_entity:'Shows the current temperature and the high and low of today. No sensor selected: the thermometer is not shown.',
   temperature_minmax:'Switched off: the whole thermometer disappears, even if a sensor is selected.',
-  signs:'Shows any entities as signs. No signs added: none are shown.',
   bin_calendars:'For example from Waste Collection Schedule, an ICS file or your family calendar. Organic, paper, recycling, trash and glass are recognized. No calendar selected: only bins with their own sensor below appear.',
   bins:'Only needed for your own names and colors. Each bin uses either a keyword from the waste calendar or a sensor.',
   warning_entities:'Sensors of the DWD Weather Warnings or Meteoalarm integrations. No sensor selected: warnings only appear if the switch below is on.',
@@ -82,7 +80,7 @@ export function configForm(){
         f('temperature_entity',{filter:{domain:'sensor',device_class:'temperature'}}),
         {name:'temperature_minmax',default:true,selector:{boolean:{}}}]),
       group('_boards','mdi:sign-text',[
-        objects('signs','name',{...field('entity',{entity:{}},true),...field('name',text),...field('icon',text),...field('color',list(de,...COLORS))}),
+        objects('signs','name',{...field('entity',{entity:{}},true),...field('name',text),...field('icon',text),...field('color',list(de,...COLORS)),...field('hide_when',text)}),
         f('bin_calendars',{multiple:true,filter:{domain:'calendar'}}),
         objects('bins','name',{...field('name',text,true),...field('keyword',text),...field('entity',{entity:{filter:{domain:'sensor'}}}),...field('color',list(de,['black','Schwarz','Black'],['yellow','Gelb','Yellow'],['brown','Braun','Brown'],['blue','Blau','Blue'],['green','Grün','Green'],['red','Rot','Red'],['orange','Orange','Orange']))}),
         f('warning_entities',{multiple:true,filter:[{integration:'dwd_weather_warnings'},{integration:'meteoalarm'}]}),

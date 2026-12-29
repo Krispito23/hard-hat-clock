@@ -383,11 +383,11 @@ const FONT='"Trebuchet MS","Avenir Next",system-ui,sans-serif';
 const GREY='#8fa0b3';
 const wide=()=>extra>=68&&!isTall();
 const unit=()=>wide()?Math.min(1.35,(extra+8)/96)*S:Math.max(S,1.62*DPR);
-function label(s,x,y,size,color,align,weight,max){
+function label(s,x,y,size,color,align,weight,max,kleiner){ // kleiner: so weit darf die Schrift schrumpfen, 1 heißt gar nicht
   g.font=(weight||700)+' '+size+'px '+FONT;g.textAlign=align||'left';g.textBaseline='alphabetic';g.fillStyle=color;
-  const breit=max?g.measureText(s).width/max:0; // zu lang: erst kleiner setzen, dann kürzen
-  if(breit>1)g.font=(weight||700)+' '+size/Math.min(breit,1.45)+'px '+FONT;
-  if(breit>1.45){while(s.length>2&&g.measureText(s+'…').width>max)s=s.slice(0,-1);s+='…'}
+  const breit=max?g.measureText(s).width/max:0,k=kleiner||1.45; // zu lang: erst kleiner setzen, dann kürzen
+  if(breit>1)g.font=(weight||700)+' '+size/Math.min(breit,k)+'px '+FONT;
+  if(breit>k){while(s.length>2&&g.measureText(s+'…').width>max)s=s.slice(0,-1).trimEnd();s+='…'}
   g.fillText(s,x,y);
 }
 function plate(cx,y,u,accent,hoch){ // Tafel 94 Einheiten breit, gibt linke obere Ecke in Pixeln zurück
@@ -439,10 +439,10 @@ function platzMachen(T){
   sicht=ziel>sicht?Math.min(ziel,sicht+d):Math.max(ziel,sicht-d);
   if(sicht!==ziel)dirty=true;
 }
+const MEHR=4; // so viele Schilder hängen höchstens gleichzeitig
 function boards(T){
   platzMachen(T);windsack();
-  const big=wide(),jib=craneY(),liste=[];
-  liste.push.apply(liste,D.tafeln);
+  const big=wide(),jib=craneY(),liste=D.tafeln.slice(0,D.warnung?MEHR-1:MEHR); // eine Warnung verdrängt das letzte Schild
   if(D.warnung)liste.push([25,WARN[D.warnung.stufe]||WARN[1],warnung]);
   const T2=!TURM&&schildText();
   if(T2){ // kein Platz für das Hochhaus
@@ -455,13 +455,20 @@ function boards(T){
       const cx=314+extra/2,oben=40,luft=5,summe=liste.reduce((n,p)=>n+p[0],0),u=Math.min(unit(),(130-luft*(liste.length-1))/summe*S);
       [-30,28].forEach(d=>box(cx+d*u/S,oben+4,3,221-oben,'#5d6874'));
       let y=oben;liste.forEach(p=>{const a=plate(cx,y,u,p[1],p[0]);p[2](a[0],a[1],u);y+=p[0]*u/S+luft});
-    }else{ // hochkant nebeneinander am Kran
-      if(liste.length>3)liste.length=3;
-      const n=liste.length,platz=Math.min(324+2*extra,430),u=Math.min(unit(),schmal()?1.15*S:9*S,(platz/Math.max(n,2)-7)/94*S),breit=94*u/S+7,oben=!isTall(),y=oben?Math.max(2-y0/S,jib-6-Math.max.apply(0,liste.map(p=>p[0]))*u/S):jib+(schmal()?5:8); // flach: über dem Ausleger, sonst verdecken sie die Ziffern
-      const mitte=n===1?[242]:n===2?[160-Math.max(82,breit/2),160+Math.max(82,breit/2)]:[160-breit,160,160+breit];
-      liste.forEach((p,i)=>{
-        if(!oben)[-34,34].forEach(d=>{const x=mitte[i]+d*u/S;box(x-1,jib,2,y-jib,INK);box(x-.5,jib,1,y-jib,'#d8c9a0')});
-        const a=plate(mitte[i],y,u,p[1],p[0]);p[2](a[0],a[1],u);
+    }else{ // am Kran, höchstens zwei nebeneinander, wenn die Höhe reicht
+      const n=liste.length,oben=!isTall(),luft=5,platz=Math.min(324+2*extra,430),start=jib+(schmal()?5:8),frei=oben?jib-8+y0/S:60-start; // flach: über dem Ausleger, sonst verdecken sie die Ziffern
+      const reihen=sp=>{const r=[];for(let i=0;i<n;i+=sp)r.push(Math.max.apply(0,liste.slice(i,i+sp).map(p=>p[0])));return r};
+      const mass=sp=>{const r=reihen(sp),h=r.reduce((x,y)=>x+y,0);return Math.min(unit()/S,schmal()?1.3:9,(platz/sp-7)/94,(Math.max(frei,30)-luft*(r.length-1))/h)};
+      const sp=n>2&&mass(n)>mass(2)*1.05?n:2,u=mass(sp)*S,r=reihen(sp),breit=94*u/S+7,hoch=r.reduce((x,y)=>x+y*u/S,luft*(r.length-1));
+      const mitte=n===1?[242]:sp===2?[160-Math.max(82,breit/2),160+Math.max(82,breit/2)]:liste.map((p,i)=>160+(i-(n-1)/2)*breit),p=active('fenster');
+      let y=oben?Math.max(2-y0/S,jib-6-hoch):start,seil=jib;
+      r.forEach((h,z)=>{
+        liste.slice(z*sp,z*sp+sp).forEach((q,i)=>{
+          if(schmal()&&z&&i&&p>=0)g.globalAlpha=sicht*(1-ramp(p,0,700)+ramp(p,FENSTERZEIT-700,FENSTERZEIT)); // gibt das Bild im Hochhaus frei
+          if(!oben)[-34,34].forEach(d=>{const x=mitte[i]+d*u/S,ab=z?seil+(liste[i][0]-r[0])*u/S:jib;box(x-1,ab,2,y-ab,INK);box(x-.5,ab,1,y-ab,'#d8c9a0')});
+          const e=plate(mitte[i],y,u,q[1],q[0]);q[2](e[0],e[1],u);g.globalAlpha=sicht;
+        });
+        y+=h*u/S;seil=y;y+=luft;
       });
     }
     g.globalAlpha=1;
@@ -1233,8 +1240,10 @@ function thermometer(){ // hängt am Kranmast, kleine Schilder zeigen Höchst- u
   box(x-1.5,oben-1.4,3,h+3,'#c9d2da');box(x-1,Y(w.grad),2,oben+h+3-Y(w.grad),c);disc(x,oben+h+4.6,3,c);
   for(let v=Math.ceil(lo/10)*10;v<=hi;v+=10)box(x+1.8,Y(v)-.3,1.6,.7,v?'#5d6874':INK);
   const u=Math.min(unit(),1.35*S)/S;let a=Y(m[1]),b=Y(m[0]);const d=12.6*u-(b-a);if(d>0){a-=d/2;b+=d/2}
+  const unten=schmal()&&D.tafeln.length+(D.warnung?1:0)>2;let ende=x+4; // Handy hochkant mit zwei Reihen Schildern: Werte unter die Ziffern
   [[m[1],a,'#ff8a7a','▲'],[m[0],b,'#8fd0ff','▼']].forEach(z=>{
     const y=Y(z[0]);box(x-4.4,y-.6,8.8,1.2,z[2]);
+    if(unten){ende=schildchen(z[3]+Math.round(ausC(z[0]))+'°',ende+2.5,170.5,z[2],'links')[1];return}
     if(platz)schildchen(z[3]+Math.round(ausC(z[0]))+'°',rechts?x+6.4:x-6.4,z[1]-5*u,z[2],rechts?'links':'rechts',rechts?1:.88);
   });
 }
@@ -1868,21 +1877,34 @@ function ladeVorhersage(h){
   }).catch(()=>{});
 }
 // ---------- Schilder ----------
-const zustand=(h,id)=>{const s=h.states[id];return !s||UNKLAR.indexOf(s.state)>=0?'–':h.formatEntityState?h.formatEntityState(s):s.state+(einheit(s)?' '+einheit(s):'')};
+const zustand=(h,id)=>{
+  const s=h.states[id];if(!s||UNKLAR.indexOf(s.state)>=0)return '–';
+  const t=h.formatEntityState?h.formatEntityState(s):s.state+(einheit(s)?' '+einheit(s):'');
+  return isNaN(s.state)?t:t.replace(/[.,]0{1,2}(?!\d)/,''); // 100 % statt 100,0 %
+};
+// Ausblenden bei: Zustände mit Komma getrennt, so wie angezeigt oder wie in HA gespeichert, bei Zahlen auch < 5 oder > 80
+function versteckt(h,s){
+  const e=h.states[s.entity],roh=e.state,z=[roh,zustand(h,s.entity)].map(x=>String(x).trim().toLowerCase());
+  return String(s.hide_when==null?'':s.hide_when).split(/,(?!\d)/).map(x=>x.trim().toLowerCase()).filter(Boolean).some(x=>{
+    const m=/^([<>])\s*(-?\d+(?:[.,]\d+)?)$/.exec(x),n=x.replace(',','.');
+    if(m){const v=parseFloat(m[2].replace(',','.'));return roh!==''&&!isNaN(roh)&&(m[1]==='<'?+roh<v:+roh>v)}
+    return z.indexOf(x)>=0||roh!==''&&!isNaN(roh)&&!isNaN(n)&&+roh===+n;
+  });
+}
 const nameVon=(h,id)=>{const s=h.states[id];return (s&&s.attributes.friendly_name)||id};
 function tafel(o){ // allgemeines Schild: Symbol, Wert groß, Name klein
   return (X,Y,u)=>{
     const links=o.icon?26:6;
     if(o.icon){g.font=14*u+'px '+FONT;g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=INK;g.fillText(o.icon,X+14*u,Y+18*u)}
-    label(o.gross,X+links*u,Y+12.8*u,10*u,INK,'left',800,(90-links)*u);label(o.klein,X+links*u,Y+21.3*u,7.4*u,GRAU,'left',600,(90-links)*u);
+    label(o.gross,X+links*u,Y+12.8*u,10*u,INK,'left',800,(90-links)*u,1.15);label(o.klein,X+links*u,Y+21.3*u,7.4*u,GRAU,'left',600,(90-links)*u,1);
   };
 }
 const API={get g(){return g},get calm(){return calm},label:(...a)=>label(...a),redraw(){dirty=true},hhmm,tag0,plus,two,INK,GRAU};
 function leseTafeln(h){
   const l=[];
   PLUGINS().forEach(p=>{if(p.boards)(p.boards(h,API)||[]).forEach(b=>l.push([b.height,b.color,b.draw]))});
-  (C.signs||[]).forEach(s=>{if(s&&h.states[s.entity])l.push([25,s.color||'#59c8ff',tafel({icon:s.icon,gross:zustand(h,s.entity),klein:s.name||nameVon(h,s.entity)})])});
-  D.tafeln=l.slice(0,4);
+  (C.signs||[]).forEach(s=>{if(s&&h.states[s.entity]&&!versteckt(h,s))l.push([25,s.color||'#59c8ff',tafel({icon:s.icon,gross:zustand(h,s.entity),klein:s.name||nameVon(h,s.entity)})])});
+  D.tafeln=l.slice(0,MEHR);
 }
 function leseWerte(){
   const h=H;if(!h||probe)return;

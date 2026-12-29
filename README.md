@@ -27,7 +27,7 @@ I saw the SegmentCrew project on Instagram and wanted it as a screensaver for Ho
 
 ### Marketplace / HACS
 
-Add `https://github.com/Krispito23/hard-hat-clock` as a custom repository of the type *Dashboard*, then download it. This needs the repository to be public.
+Add `https://github.com/Krispito23/hard-hat-clock` as a custom repository of the type *Dashboard*, then download it.
 
 ### By hand
 
@@ -57,6 +57,10 @@ signs:
     name: Home battery
     icon: 🔋
     color: "#8bc34a"
+  - entity: sensor.dishwasher
+    name: Dishwasher
+    icon: 🍽️
+    hide_when: standby, off
 bin_calendars:
   - calendar.waste
 banner_text: Vacation
@@ -72,7 +76,7 @@ banner_date: "2027-07-10"
 | `wind_entity` | wind sensor or weather entity | wind of the weather entity |
 | `temperature_entity` | outdoor temperature, shown with the high and low of the day | no thermometer |
 | `temperature_minmax` | `false` hides the whole thermometer, even if a sensor is selected | `true` |
-| `signs` | list of `entity`, `name`, `icon`, `color` | |
+| `signs` | list of `entity`, `name`, `icon`, `color`, `hide_when`, see below | |
 | `bin_calendars` | list of calendars with waste collections, see below | |
 | `bins` | list of `name`, `color` (black, yellow, brown, blue, green, red, orange) and either `keyword` or `entity`, see below | |
 | `warning_entities` | sensors of DWD Weather Warnings or Meteoalarm | |
@@ -92,6 +96,12 @@ banner_date: "2027-07-10"
 ### Showcase mode
 
 Switch on `showcase` (in the editor under *Appearance*) to get a bar of buttons in the card: build the next minute, the big rebuild from 19:59 to 20:00, any surprise, the pictures in the tower, the part in the middle, the sky by day, evening or night, and a whole day as a time lapse. Your own values stay as they are. The bar folds up into a small 🎬 button, and the clock returns to the real time by itself.
+
+### Signs
+
+Up to four signs hang on the site at a time. You can list more, for example if some only appear when needed: the first ones in the list come first. A weather warning takes the place of the last sign while it lasts. Long names are cut off, so a short `name` looks best.
+
+`hide_when` makes a sign disappear for certain states, separated by commas. Write them as Home Assistant shows or stores them, and use `<` or `>` for numbers: `standby, off` or `< 5`.
 
 ### Waste bins
 
