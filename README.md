@@ -25,7 +25,8 @@ I saw the SegmentCrew project on Instagram and wanted it as a screensaver for Ho
 - **Neon sign** on the tower: weather, any entity, a countdown or your own text.
 - **Rain barrel, solar panel, windsock and thermometer**, each driven by a sensor you choose. Without a sensor they are not there.
 - **Signs** for any entity you like, **waste bins** a few days before collection, and **weather warnings**.
-- **Surprises**: balloon, cat, helicopter, a UFO at night, a Christmas tree in December and more. Each one can be switched off. They wait until the crew has finished rebuilding the clock.
+- **Surprises**: balloon, cat, helicopter, a UFO that has plans for the cat, and more. Each one can be switched off. They wait until the crew has finished rebuilding the clock.
+- **Seasonal decoration** for Christmas, Easter, May Day and Halloween, with one switch for all of it.
 - **Wild animals**, one at a time: a squirrel leaps across the digits, a fox hunts at dusk, an owl sits on the hour, bats hang from the digits from April to October, and a raccoon searches the waste bin when one is out.
 
 ## Installation
@@ -130,8 +131,8 @@ banner_date: "2027-07-10"
 | `banner_text`, `banner_date` | banner behind the biplane, with a countdown if there is a date | |
 | `center` | `hourly`, `wall`, `mixer`, `jackhammer`, `traffic_light`, `hourglass`, `dots` | `hourly` |
 | `frequency` | `rare`, `normal`, `often` | `normal` |
-| `hide` | surprises to leave out: `animals` (all wild animals), `balloon`, `bike`, `biplane`, `birds`, `cat`, `clock_out`, `fighters`, `fireworks`, `helicopter`, `holidays`, `lunch`, `meteor_shower`, `pigeons`, `plane`, `shooting_star`, `spaceship`, `sparrows`, `ufo`, `windows` | |
-| `christmas_tree` | `true` or `false`, first Advent to January 6 | `true` |
+| `hide` | surprises to leave out: `animals` (all wild animals), `balloon`, `bike`, `biplane`, `birds`, `cat`, `clock_out`, `fighters`, `fireworks`, `helicopter`, `lunch`, `meteor_shower`, `pigeons`, `plane`, `shooting_star`, `sparrows`, `ufo`, `windows` | |
+| `seasonal_decoration` | `false` leaves out the Christmas tree, Advent candles, Halloween, Easter and maypole | `true` |
 | `language`, `time_format` | `auto`, `de`, `en` and `auto`, `24`, `12` | `auto` |
 | `height` | height in pixels | automatic |
 | `demo` | `true` always shows example data | |

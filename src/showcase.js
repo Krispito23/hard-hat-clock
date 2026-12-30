@@ -26,7 +26,7 @@ export function createShowcase(root,scene){
     const c=scene.showcase;bar.textContent='';
     button(t('Nächste Minute','Next minute'),()=>c.minute());
     button(t('Großer Umbau','Big rebuild'),()=>c.rebuild());
-    select(t('Überraschung …','Surprise …'),SURPRISES.filter(s=>s[0]!=='holidays'&&s[0]!=='animals'&&s[0]!=='windows').concat(TIERE,FESTE),(v,s)=>{if(v)c.surprise(v);s.value=''});
+    select(t('Überraschung …','Surprise …'),SURPRISES.filter(s=>s[0]!=='animals'&&s[0]!=='windows').concat(TIERE,FESTE),(v,s)=>{if(v)c.surprise(v);s.value=''});
     button(t('Hochhaus-Bild','Tower picture'),()=>c.picture());
     center=select(t('Mitte: normal','Center: normal'),CENTER.map(([v,d,e])=>[v,'Mitte: '+d,'Center: '+e]),v=>c.center(v));
     sky=select(t('Himmel: echt','Sky: real'),SKY.map(([v,d,e])=>[v,'Himmel: '+d,'Sky: '+e]),v=>c.sky(v));
