@@ -366,7 +366,7 @@ function scenery(){
   const dim=blend(c.near,c.pit,.55);
   g=vctx;g.clearRect(0,0,W,HP);
   houses(11,l,r,184,28,bot,pal.far,'',pal.win*.8);
-  if(schmal())hochhaus(l);
+  if(schmal()){hochhaus(l);fallrohr()} // das Rohr läuft hinter dem Ausleger
   crane(craneX(),craneY(),pal.crane,pal.win>.6);
   if(!schmal())hochhaus(l);
   // Unter der Plattform: Stadt im Dunst, nach unten dunkler
@@ -506,15 +506,18 @@ function boards(T){
   }
   tonnenLinks=999;tonneX=null;
   if(D.tonnen.length){
-    const n=D.tonnen.length,rand=!big&&turm(),x0=big?322+extra*.36-n*11:rand?318+extra*.5-n*11:284-n*22,u=unit();
+    const n=D.tonnen.length,rand=!big&&turm(),x0=tonnenAb(),u=unit(),platz=big?1e9:(80+extra)*S-6*DPR;
     D.tonnen.forEach((b,i)=>{bin(x0+i*22,b.farbe,b.deckel);zielE(b.id,x0+i*22-1,197,21,27)});
-    const zz=big?[D.tonnenText]:D.tonnenText.split(/: /).map((q,i)=>i?(/ \+ /.test(q)?q.replace(/ ?tonne/ig,''):q):q+':'),f=8*u,ho=1+9.8*zz.length;g.font='700 '+f+'px '+FONT;
-    const w=Math.min(big?1e9:(80+extra)*S,Math.max.apply(0,zz.map(q=>g.measureText(q).width))+8*u),mid=Math.max(big||rand?w/2+4*DPR:ox+239*S+w/2,Math.min(W-w/2-4*DPR,ox+(x0+n*11-2)*S)),Y=oy+192*S-(ho+2)*u;
+    const zz=big&&n<2?[D.tonnenText]:[D.tonnenText.split(': ')[0]+':',kurz(D.tonnenText.split(': ').slice(1).join(': '),n>2&&!big&&!rand)],f=8*u,ho=1+9.8*zz.length;g.font='700 '+f+'px '+FONT;
+    if(!big&&n>2&&g.measureText(zz[1]).width*.75>platz-4*u)zz[1]=n+(deutsch?' Tonnen':' bins'); // zu lang fürs Handy
+    const w=Math.min(platz,Math.max.apply(0,zz.map(q=>g.measureText(q).width))+8*u),mid=Math.max(big||rand?w/2+4*DPR:ox+239*S+w/2,Math.min(W-w/2-4*DPR,ox+(x0+n*11-2)*S)),Y=oy+192*S-(ho+2)*u;
     g.fillStyle=INK;g.fillRect(mid-w/2-u,Y-u,w+2*u,(ho+2)*u);g.fillStyle='#ffd23f';g.fillRect(mid-w/2,Y,w,ho*u);
     zz.forEach((q,i)=>label(q,mid,Y+(8.4+i*9.4)*u,f,INK,'center',700,w-4*u));ziel(D.tonnen[0].id,mid-w/2,Y,w,ho*u);tonnenLinks=(mid-w/2-ox)/S;tonneX=x0;
   }
 }
 let tonnenLinks=999,tonneX=null;
+const kurz=(q,eng)=>/ \+ /.test(q)?(eng?q.replace(/restmüll/ig,'Rest'):q).replace(/ ?tonne| bin\b/ig,''):q; // mehrere Tonnen teilen sich eine Zeile
+const tonnenAb=()=>{const n=D.tonnen.length;return wide()?322+extra*.36-n*11:turm()?Math.min(318+extra*.5-n*11,316+extra-n*22):n>2?312-n*22:284-n*22}; // linke Kante der ersten Tonne
 const GRAU='#3b4654',WARN={1:'#ffd23f',2:'#ff9a2e',3:'#ff4b3a',4:'#b04be0'};
 function warnung(X,Y,u){
   const w=D.warnung;
@@ -842,7 +845,7 @@ const oben=(m,d)=>m&1?[[ORIGIN[d]+15,67.6],[ORIGIN[d]+37,67.6]]:(m&32?[[ORIGIN[d
 const FLEDER=[['kk..b.b..kk','kkkkbbbkkkk','.kkkebekkk.','..k..b..k..','...........'],['....b.b....','..kkbbbkk..','.kkkebekkk.','kkk..b..kkk','k.........k']];
 const HAENGT=[['.b.b.','.bkb.','kkbkk','kkbkk','kkbkk','.bbb.','.ebe.','.b.b.'],['...b.b...','...bkb...','kkkbbbkkk','kkkkbkkkk','kk.bbb.kk','...bbb...','...ebe...','...b.b...']];
 function fledermaus(T,digits){ // hängen sich kopfüber an die waagerechten Balken und fliegen vor dem Umbau weg
-  const p=active('fledermaus');if(p<0)return;
+  const p=active('fledermaus'),z0=1.15;if(p<0)return; // mit offenen Flügeln so breit wie die Eule
   const n=Math.floor((Date.now()-p)/1000),viele=fest(T)==='kuerbis'?9:5,o=[],col={k:'#7d6cb8',b:'#574889',e:'#ffe45c'};
   [[0,78.6],[6,120.6],[3,162.6]].forEach(([b,y])=>{if(b===3&&o.length>=viele)return;digits.forEach((m,d)=>{if(m>>b&1)o.push([ORIGIN[d]+17,y],[ORIGIN[d]+35,y])})});
   if(o.length<viele)for(let i=0;i<viele;i++)o.push([70+i*22,craneY()+1]); // 11:11 hat keine waagerechten Balken
@@ -851,10 +854,10 @@ function fledermaus(T,digits){ // hängen sich kopfüber an die waagerechten Bal
     const f=an<1?1-Math.pow(1-an,1.8):Math.max(0,ab),da=an<1?1-f:f,s=(i+n+(an<1?0:1))%2?1:-1;
     if(da>0){
       const x=mix(q[0],s>0?340+extra:-extra-20,da),y=mix(q[1]+4,craneY()-6+i*9,da)+Math.sin(p/230+i*2)*7*Math.min(1,da*4);
-      return sprite(FLEDER[Math.floor(p/95+i)%2],x-11,y-5,2,false,col);
+      return sprite(FLEDER[Math.floor(p/95+i)%2],x-5.5*z0,y-2.5*z0,z0,false,col);
     }
     const auf=(p+i*1900)%7000<420,w=calm?0:Math.sin(p/700+i)*.07;
-    gedreht(q[0],q[1],w,()=>sprite(HAENGT[auf?1:0],q[0]-(auf?9:5),q[1]-.4,2,false,(p+i*900)%3100<150?{...col,e:col.b}:col));
+    gedreht(q[0],q[1],w,()=>sprite(HAENGT[auf?1:0],q[0]-(auf?4.5:2.5)*z0,q[1]-.4,z0,false,(p+i*900)%3100<150?{...col,e:col.b}:col));
   });
 }
 const EULE=['b.......b','bbb...bbb','bbbbbbbbb','bwwwbwwwb','bwkwbwkwb','bwwwowwwb','bbbbobbbb','dbwbwbwbd','dbbwbwbbd','dbwbwbwbd','.dbbbbbd.','..o...o..'];
@@ -1374,7 +1377,7 @@ function fass(){
 const wand=()=>TURM?(TURM.eng?TURM.x+7*TURM.w/88:TURM.x+TURM.w-7*TURM.w/88):0;
 const polX=()=>turm()?36:0; // der Polier rückt neben die Tonne
 function orte(){
-  const links=TURM&&!TURM.eng,t=links?wand()+16:TURM?wand()-15:219;
+  const links=TURM&&!TURM.eng,frei=D.tonnen.length&&!turm()?tonnenAb()-15.5:999,t=links?wand()+16:Math.min(TURM?wand()-15:219,frei); // bei vielen Tonnen rückt die Regentonne zur Seite
   return {t,s:links?(t+90<32?t+66:197):t-46,links};
 }
 const wert=id=>probe?null:id; // Beispieldaten haben keine Entität
@@ -1758,7 +1761,7 @@ function draw(T,digits,plan,t){
   schnuppen();flugzeug();skyLife(T); // weit weg, deshalb hinter Kran und Hochhaus
   g.drawImage(vorn,0,0);
   fenster(T);
-  thermometer();fallrohr();
+  thermometer();if(!schmal())fallrohr();
   const lit=[];
   digits.forEach((m,d)=>BARS.forEach((v,i)=>{if(m>>i&1)lit.push(v.map(p=>[ORIGIN[d]+p[0],65+p[1]]))}));
   bars(lit);
@@ -2042,8 +2045,9 @@ function tageBis(s){ // versteht „in 3 days“, „morgen“, Zahlen und Datum
   m=/(\d+)\s*(day|tag)/i.exec(t)||/^(\d+)$/.exec(t);if(m)return +m[1];
   return /today|heute/i.test(t)?0:/tomorrow|morgen/i.test(t)?1:999;
 }
-function setzeTonnen(l){ // l: [{name,color,tage}]. Nur die nächste Abholung, ab fünf Tage vorher bis mittags am Abholtag
-  const h=new Date().getHours(),da=l.filter(t=>t.tage>0&&t.tage<=5||t.tage===0&&h<12),n=da.length?Math.min.apply(0,da.map(t=>t.tage)):0,jetzt=da.filter(t=>t.tage===n);
+const vorlauf=()=>{const n=parseInt(C.bin_days,10);return n>=0?Math.min(14,n):5};
+function setzeTonnen(l){ // l: [{name,color,tage}]. Nur die nächste Abholung, ab bin_days Tage vorher bis mittags am Abholtag
+  const h=new Date().getHours(),da=l.filter(t=>t.tage>0&&t.tage<=vorlauf()||t.tage===0&&h<12),n=da.length?Math.min.apply(0,da.map(t=>t.tage)):0,jetzt=da.filter(t=>t.tage===n);
   D.tonnen=jetzt.map(t=>{const f=TONNENFARBE[t.color]||TONNENFARBE.black;return {farbe:f[0],deckel:f[1],id:t.id}});
   D.tonnenTage=jetzt.length?n:-1;
   D.tonnenText=jetzt.length?(n===0?TX.heute:n===1?TX.morgen:TX.inTagen(n))+': '+jetzt.map(t=>t.name).join(' + '):'';
@@ -2152,13 +2156,13 @@ function tafel(o){ // allgemeines Schild: Symbol, Wert groß, Name klein
 const API={get g(){return g},get calm(){return calm},label:(...a)=>label(...a),redraw(){dirty=true},hhmm,tag0,plus,two,INK,GRAU};
 function leseTafeln(h){
   const l=[];
-  PLUGINS().forEach(p=>{if(p.boards)(p.boards(h,API)||[]).forEach(b=>l.push([b.height,b.color,b.draw,b.entity]))});
+  PLUGINS().forEach(p=>{if(p.boards)(p.boards(h,API,C)||[]).forEach(b=>l.push([b.height,b.color,b.draw,b.entity]))});
   (C.signs||[]).forEach(s=>{if(s&&h.states[s.entity]&&!versteckt(h,s))l.push([25,s.color||'#59c8ff',tafel({icon:s.icon,gross:zustand(h,s.entity),klein:s.name||nameVon(h,s.entity)}),s.entity])});
   D.tafeln=l.slice(0,MEHR);
 }
 function leseWerte(){
   const h=H;if(!h||probe)return;
-  const w=h.states[C.weather_entity],alt=JSON.stringify([D.wetter,D.schild]);
+  const w=h.states[C.weather_entity],alt=JSON.stringify([D.wetter,D.schild,!!D.regen]);
   if(w&&UNKLAR.indexOf(w.state)<0){
     const a=w.attributes;fahrenheit=a.temperature_unit?a.temperature_unit==='°F':h.config.unit_system.temperature==='°F';
     D.wetter={lage:w.state,temp:a.temperature!=null?Math.round(a.temperature)+' '+(fahrenheit?'°F':'°C'):'',name:TX.lagen[w.state]||w.state,grad:a.temperature==null?null:inC(a.temperature,fahrenheit?'°F':'')};
@@ -2168,7 +2172,7 @@ function leseWerte(){
   leseWarnung(h);leseTafeln(h);
   setzeTonnen(leseTonnen(h));
   D.schild=C.sign_content==='entity'&&h.states[C.sign_entity]?[zustand(h,C.sign_entity),nameVon(h,C.sign_entity)]:null;
-  if(JSON.stringify([D.wetter,D.schild])!==alt)skyKey='';
+  if(JSON.stringify([D.wetter,D.schild,!!D.regen])!==alt)skyKey='';
   dirty=true;
 }
 let kalLauf=0;
@@ -2192,7 +2196,7 @@ function beispiel(){
   const h=heuteAb();
   D.wetter={lage:'partlycloudy',temp:'12 °C',name:TX.lagen.partlycloudy,grad:12};D.regen={stand:.42,heute:8.4};D.windkmh=22;D.sonne=3.4;D.temp={jetzt:12,min:6,max:14};D.schild=null;D.windQuelle=null;
   D.tafeln=[[25,'#3ddc6b',tafel({icon:'🔋',gross:'78 %',klein:TX.akku})],[25,'#59c8ff',tafel({icon:'🏠',gross:'21,5 °C'.replace(',',deutsch?',':'.'),klein:TX.wohnen})]];D.warnung=null;
-  setzeTonnen([{name:TX.papier,color:'blue',tage:2}]);
+  setzeTonnen([{name:TX.papier,color:'blue',tage:Math.max(1,Math.min(2,vorlauf()))}]);
   setzeVorhersage(['partlycloudy','sunny','cloudy','rainy','sunny','fog','cloudy','rainy'].map((c,k)=>({datetime:plus(h,k),condition:c,temperature:14-k,templow:6-k})));
   const T=(d,a,b,s,wer,location,description)=>({name:s,location,description,icon:(ICONS.find(r=>r[0].test(s))||[])[1]||'',leute:[wer],von:new Date(+plus(h,d)+a*36e5),bis:new Date(+plus(h,d)+b*36e5),ganz:b-a>=24});
   FARBEN={Anna:'#ff6c92',Ben:'#1e88e5',Mia:'#8bc34a'};

@@ -124,6 +124,7 @@ banner_date: "2027-07-10"
 | `signs` | list of `entity`, `name`, `icon`, `color`, `hide_when`, see below | |
 | `bin_calendars` | list of calendars with waste collections, see below | |
 | `bins` | list of `name`, `color` (black, yellow, brown, blue, green, red, orange) and either `keyword` or `entity`, see below | |
+| `bin_days` | how many days before the collection the bins appear, 0 to 14 | `5` |
 | `warning_entities` | sensors of DWD Weather Warnings or Meteoalarm | |
 | `dwd_online` | `true` fetches German weather warnings online, see Privacy | `false` |
 | `sign_content` | `weather`, `entity`, `countdown`, `text`, `none` | `weather` |
@@ -157,7 +158,7 @@ Up to four signs hang on the site at a time. You can list more, for example if s
 
 ### Waste bins
 
-The bins stand on the platform from five days before the collection until noon of that day. There are three ways to get the dates:
+The bins stand on the platform from five days before the collection until noon of that day. `bin_days` changes the number of days. There are three ways to get the dates:
 
 - **Calendar**: choose one or more calendars in `bin_calendars`. That can be the calendar of [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) or your family calendar. Organic, paper, recycling, trash and glass are recognized by their usual English and German names.
 - **ICS file**: add it to Home Assistant as a calendar first, with *Waste Collection Schedule* or the *Remote calendar* integration, then choose that calendar.
@@ -192,7 +193,7 @@ window.hardHatClockPlugins.push({
   event(entry, raw, calendar) {            // change name, icon, leute (people), location, description or set hide
     if (/dentist/i.test(entry.name)) entry.leute = ['Anna'];
   },
-  boards(hass, api) {                      // extra signs, 94 units wide. A tap opens entity
+  boards(hass, api, config) {              // extra signs, 94 units wide. A tap opens entity. config: settings of this card
     const s = hass.states['sensor.door'];
     return s ? [{height: 25, color: '#ff9800', entity: 'sensor.door', draw: (x, y, u) => api.label(s.state, x + 10 * u, y + 16 * u, 11 * u, api.INK, 'left', 800, 70 * u)}] : [];
   }
