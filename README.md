@@ -143,7 +143,6 @@ banner_date: "2027-07-10"
 
 - **Signs, neon sign, rain barrel, solar panel, thermometer, wind sock and bins** open the Home Assistant dialog of their entity, with value and history. A weather warning fetched online shows its text.
 - **Events** open a small window with time, place and description.
-- **The header of a day** opens the calendar of Home Assistant.
 - **The arrows** next to the calendar, on a phone below it, show the following days. After a minute without a tap, today is back.
 
 ### Showcase mode
@@ -247,7 +246,6 @@ Solange nichts ausgewählt ist, zeigt die Karte Beispieldaten. Du kannst dich al
 
 - **Schilder, Leuchtschild, Regentonne, Solarpanel, Thermometer, Windsack und Mülltonnen** öffnen das Fenster von Home Assistant mit Wert und Verlauf. Eine online geholte Wetterwarnung zeigt ihren Text.
 - **Termine** öffnen ein kleines Fenster mit Uhrzeit, Ort und Beschreibung.
-- **Der Kopf eines Tages** öffnet den Kalender von Home Assistant.
 - **Die Pfeile** neben dem Kalender, am Handy darunter, zeigen die nächsten Tage. Nach einer Minute ohne Tippen steht wieder heute da.
 
 ### Wenn etwas nicht klappt

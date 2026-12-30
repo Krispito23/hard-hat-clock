@@ -380,7 +380,7 @@ function scenery(){
   box(l,225,r-l,8,pal.pit);box(l,225,r-l,2,pal.plat);
   for(let x=Math.floor(l/16)*16;x<r;x+=16)for(let k=0;k<4;k++)box(x+3-k,228+k,8,1,pal.stripe);
   // Werkzeugkiste und Leitkegel
-  const px=polX();box(px+22,217,14,8,'#b4502c');box(px+22,217,14,2,'#d8743c');box(px+27,215,4,2,'#7c3520');box(px+28,220,2,2,'#ffd27a');
+  const px=polX()+5;box(px+22,217,14,8,'#b4502c');box(px+22,217,14,2,'#d8743c');box(px+27,215,4,2,'#7c3520');box(px+28,220,2,2,'#ffd27a');
   if(!(D.tonnen.length&&!wide()))[268,281,294].forEach(x=>{box(x-5,223,10,2,'#c4511f');box(x-3,219,6,4,'#ff7a2e');box(x-2,217,4,2,'#fff');box(x-1,214,2,3,'#ff7a2e')});
   // Unbeleuchtete Segmente
   g.fillStyle=pal.ghost;
@@ -652,7 +652,8 @@ function haube(cx,y,w,h){ // gewölbter Regenschirm mit Zacken am Rand
   }
 }
 function polier(T,busy){
-  const ms=((T%60000)+60000)%60000,h=new Date(skyTime()).getHours(),night=h>=22||h<6,act=Math.floor(T/20000)%3;
+  const abend=tvLage();if(abend)return abend[0]==='ab'&&abend[1]>=14200?tragtWeg(abend[1]):fernsehabend(T,abend);
+  const ms=((T%60000)+60000)%60000,act=Math.floor(T/20000)%3;
   schirm=null;
   const worker=p=>{ // bei Regen hält er in der linken Hand einen Schirm über sich
     if(!nass()||p.jubel)return figur(p);
@@ -680,17 +681,6 @@ function polier(T,busy){
     const j=calm?0:Math.floor(ms/300)%2;
     w.hands=[[-9,-24-j*3],[9,-27+j*3]];w.bob=j?-1.5:0;w.jubel=true;worker(w);return;
   }
-  if(night){ // schläft auf der Werkzeugkiste
-    const b=calm?0:Math.sin(ms/900)*.6;
-    worker(Object.assign(w,{x:29,feet:219,sit:true,sleep:true,bob:b,hands:[[-3,-8],[3,-8]]}));
-    for(let i=0;i<3;i++){
-      const f=calm?i/3:((ms/3600+i/3)%1),z=1+f*.7,x=36+f*9+Math.sin(f*6)*1.5,y=(nass()?172:192)-f*22;
-      g.globalAlpha=Math.min(1,(1-f)*2.5);
-      box(x,y,4*z,z,'#fff');box(x+2*z,y+z,z,z,'#fff');box(x+z,y+2*z,z,z,'#fff');box(x,y+3*z,4*z,z,'#fff');
-      g.globalAlpha=1;
-    }
-    return;
-  }
   if(act===1){ // Kaffee
     const sip=ramp(ms%5000,1200,1900)-ramp(ms%5000,3000,3700),cx=mix(8,5,sip),cy=mix(-13,-20,sip);
     w.hands=[[-7,-12],[cx,cy]];worker(w);
@@ -702,6 +692,128 @@ function polier(T,busy){
   }else{
     w.dir=Math.floor(ms/5000)%2?1:-1;worker(w);
   }
+}
+
+// Zeichnet eine Gruppe kleiner: der Punkt (ax, ay) landet auf (zx, zy)
+function gruppe(k,ax,ay,zx,zy,f){const a=ox,b=oy,c=S;ox+=(zx-ax*k)*S;oy+=(zy-ay*k)*S;S*=k;f();ox=a;oy=b;S=c}
+function mattscheibe(x,y,w,h,was,t){
+  g.save();g.beginPath();g.rect(ox+x*S,oy+y*S,w*S,h*S);g.clip();
+  if(was==='fussball'){
+    for(let i=0;i<6;i++)box(x+i*w/6,y,w/6+.1,h,i%2?'#3fae4c':'#4cc05a');
+    box(x,y,w,2.6,'#6b7787');for(let i=0;i<9;i++)box(x+.6+i*2.2,y+.7,1.1,1.1,['#ffd23f','#ff5a4a','#fff'][i%3]);
+    box(x+w/2-.3,y+2.6,.6,h,'#e9ffe9');box(x+w-2.6,y+5,2.6,6,'#e9ffe9');box(x+w-2,y+5.6,2,4.8,'#3fae4c');
+    const l=Math.sin(t/600)*2.4;[[4+l,6.4,'#ff4b3a'],[12.5-l,8.6,'#2f6fe0'],[8.6+l,10,'#ff4b3a']].forEach(([a,b,c],i)=>{box(x+a,y+b-1.6,1.4,1.4,'#ffc27b');box(x+a-.3,y+b-.2,2,2.2,c);box(x+a-.2+(Math.floor(t/200+i)%2)*.8,y+b+2,.8,1.4,'#fff')});
+    box(x+6.8+l*1.6,y+11,1.2,1.2,'#fff');
+  }else if(was==='western'){
+    box(x,y,w,h,'#ff9a4a');box(x,y+3.6,w,h,'#ffb868');disc(x+13,y+7,3.4,'#fff0b0');
+    box(x,y+9.4,w,h,'#b4532c');box(x+1.6,y+6.4,4,3.2,'#c96a3c');box(x+2.2,y+4.8,2.8,2,'#c96a3c');
+    box(x+15.6,y+5.4,1.2,5,'#2f6b3c');box(x+14.2,y+6.6,1.4,.9,'#2f6b3c');box(x+14.2,y+5.8,.9,1.2,'#2f6b3c');
+    const r=x+7.6+Math.sin(t/900)*1.6,b=y+(Math.floor(t/180)%2)*.4; // Reiter
+    box(r,b+8,5,1.9,'#3b2418');box(r+4.4,b+6.4,1.5,2.2,'#3b2418');box(r+.3,b+9.8,.8,2,'#3b2418');box(r+3.8,b+9.8,.8,2,'#3b2418');box(r+1.6,b+5.2,1.7,3,'#7a2620');box(r+1.8,b+4,1.3,1.3,'#ffc27b');box(r+1,b+3.4,2.9,.8,'#2a1a12');box(r+1.7,b+2.6,1.5,.9,'#2a1a12');
+  }else for(let i=0;i<w;i+=1.2)for(let j=0;j<h;j+=1.2){const v=Math.floor(hash(i*13.7+j*91.3+Math.floor(t/90)*7.1)*200)+40;box(x+i,y+j,1.25,1.25,`rgb(${v},${v},${v+8})`)}
+  g.restore();
+}
+const ROT='#e2483d',HAUT='#ffc27b',ALU='#c3ced8';
+// Kopf von der Seite, gleiche Maße wie bei den Arbeitern. Schläft er, rutscht der Helm über die Augen
+function kopf(x,y,zu,kaut,muede){
+  box(x,y,10,7,INK);box(x+2,y+1,8,5,HAUT);box(x+10,y+2.5,1,2,HAUT);
+  if(zu)box(x+7,y+4.6,2,1.4,'#8c3d2a');else{box(x+7,y+(muede?3:1),2,muede?1:3,INK);box(x+7,y+5,2.4,kaut?1.4:.8,'#8c3d2a')}
+  const h=zu?2.6:0;box(x,y-3+h,10,4,YEL);box(x+2,y-5+h,6,3,YEL);box(x+4,y-4+h,2,3,'#ffffa5');box(x-.5,y-1+h,13,2,ORA);
+}
+function tuete(x,y,um){ // Popcorn
+  if(um){box(x,y+1,8,6,INK);for(let i=0;i<3;i++)box(x+1,y+2+i*1.4,6,1.4,i%2?'#fff':ROT);[[9,5.4],[11.4,5.6],[14,5.4],[10.4,3.6]].forEach(p=>box(x+p[0],y+p[1],1.6,1.6,'#fff3c4'));return}
+  box(x-.6,y-.6,7.2,8.6,INK);for(let i=0;i<5;i++)box(x+i*1.2,y,1.25,7.4,i%2?'#fff':ROT);
+  box(x-.6,y-2.6,7.2,2.6,INK);box(x,y-2,2,2,'#fff3c4');box(x+2,y-2.6,2,2.6,'#ffffff');box(x+4,y-2,2,2,'#fff3c4');box(x+1,y-3,1.6,1.4,'#fff3c4');box(x+3.6,y-3.2,1.6,1.4,'#fff3c4');
+}
+function schnarcht(x,y){
+  const ms=calm?0:Date.now();
+  for(let i=0;i<3;i++){const f=calm?i/3:((ms/3600+i/3)%1),z=1+f*.7,a=x+f*9+Math.sin(f*6)*1.5,b=y-f*20;g.globalAlpha=Math.min(1,(1-f)*2.5);box(a,b,4*z,z,'#fff');box(a+2*z,b+z,z,z,'#fff');box(a+z,b+2*z,z,z,'#fff');box(a,b+3*z,4*z,z,'#fff');g.globalAlpha=1}
+}
+function stuhl(){
+  box(-4,203,5,17,INK);box(-3,204,3,15,ROT);box(-3,204,1,15,'#ff7a6a');
+  box(-2.6,219,2,5,INK);box(11.4,219,2,5,INK);box(-2.1,219,1,4.6,ALU);box(11.9,219,1,4.6,ALU);
+  box(-3,217,17,3,INK);box(-2,217.6,15,1.6,ROT);
+}
+function sitzt(t,art,f,muede){ // art: 'isst', 'schlaeft' oder 'wach' ohne Popcorn. f: wie weit die Hand am Mund ist
+  const zu=art==='schlaeft',b=calm?0:Math.sin(t/(zu?900:1300))*.4,W2=nass()?'#f2c200':ORA,T2=nass()?'#d99a00':YEL;
+  box(0,206+b,12,12-b,INK);box(1,206+b,10,11-b,W2);box(3,207+b,2,10-b,T2);box(8,207+b,2,10-b,T2);box(1,211+b,10,2,WHI);
+  box(-3,217,17,3,INK);box(-2,217.6,15,1.6,ROT);
+  box(6,213.6,12,4,BLUE);box(14,216,4,6,BLUE);box(14,221,6.4,3,INK);box(14,221,4,1,WHI);
+  box(6,217.2,8,.8,'#285d96');
+  kopf(zu?2:1,zu?201+b:200+b,zu,art==='isst'&&f>.6&&Math.floor(t/160)%2,muede);
+  if(zu){ // der Arm hängt herunter, die Tüte ist umgekippt
+    box(3,208+b,3.4,8,BLUE);box(3,215,3.4,3,WHI);tuete(20.6,217,true);return;
+  }
+  if(art==='isst')tuete(12.4,208);
+  if(f>.5){box(3,208+b,3,4,BLUE);box(5,207+b,5,3,BLUE);box(9.4,206+b,3,3,WHI);if(art==='isst')box(10.4,205+b,1.6,1.4,'#fff3c4')}
+  else{box(3,208+b,3,5,BLUE);box(5,210.4,6,3,BLUE);box(10.4,210.4,3,3,WHI)}
+}
+// Nach Feierabend: Um 18 Uhr holt der Polier Fernseher und Stuhl, gegen 22 Uhr schläft er ein, um 6 Uhr räumt er alles weg
+const TVX=64,TVAUF=15300,TVAB=20200;
+function tvLage(){ // [was, Zeit in ms] oder leer
+  if(mode===2)return ['isst',0]; // Vorführung am Abend
+  const jetzt=skyTime(),d=new Date(jetzt),h=d.getHours(),p=jetzt-new Date(d.getFullYear(),d.getMonth(),d.getDate(),h).getTime()-32000,ruck=calm||lapse||mode; // zur vollen Stunde wechselt erst noch die Mitte
+  if(h===18&&p<TVAUF&&!ruck)return p<0?null:['auf',p];
+  if(h===6&&p<TVAB&&!ruck)return p<0?['schlaeft',0]:['ab',p];
+  return h>=22||h<6?['schlaeft',0]:h>=18?['isst',h===21&&d.getMinutes()>=45?1:0]:null;
+}
+function fernseher(x,hoch,was,t){ // x: Mitte, hoch: so hoch wird er getragen
+  versetzt(x-TVX,-hoch,()=>gruppe(.74,TVX,224,TVX,224,()=>{
+    const X=TVX;
+    if(was&&!D.schnee&&!festlich()){ // Kabeltrommel, wenn daneben Platz ist
+      box(X+10,221.4,4,2.6,INK);box(X+13,222.4,8,2,INK);box(X+10,221.8,3.6,1.3,'#ff7a2e');box(X+13,222.6,7,1.2,'#ff7a2e');
+      disc(X+25,217.6,6.6,INK);disc(X+25,217.6,5.6,'#ff8a2e');disc(X+25,217.6,3.3,'#7a3517');disc(X+25,217.6,1.5,'#d8dfe6');box(X+18.6,223,13,1.4,INK);
+    }
+    box(X-10,211,22,13.4,INK);for(let i=0;i<3;i++)box(X-9.2,212+i*4.1,20.4,3.3,i%2?'#b98449':'#c99455');box(X-8.6,212,1.8,11.6,'#8d5f30');box(X+8.8,212,1.8,11.6,'#8d5f30');
+    for(let i=0;i<5;i++){box(X-1.9-i*1.3,188.6-i*2,2.6,3.4,INK);box(X+.9+i*1.5,188.6-i*1.7,2.8,3.2,INK)}for(let i=0;i<5;i++){box(X-1.2-i*1.3,189.2-i*2,1.3,2.4,ALU);box(X+1.6+i*1.5,189.2-i*1.7,1.5,2.2,ALU)}disc(X-6,181,1.1,'#ff5a4a');disc(X+9,183,1.1,'#ff5a4a');
+    box(X-13.6,191,28.4,20.4,INK);box(X-12.8,191.8,26.8,18.8,'#8a5630');box(X-12.8,191.8,26.8,1.4,'#b0764a');
+    box(X-11.2,194,19.8,14.8,INK);if(was)mattscheibe(X-10.4,194.8,18.2,13.2,was,t);else box(X-10.4,194.8,18.2,13.2,'#2b3440');
+    box(X-9.6,195.6,4.6,.8,'rgba(255,255,255,.55)');box(X-9.6,195.6,.8,2.6,'rgba(255,255,255,.55)');
+    disc(X+11.2,196.6,1.5,'#ffd27a');disc(X+11.2,201,1.5,'#e8dcc0');for(let i=0;i<3;i++)box(X+9.8,204.2+i*1.5,2.9,.7,INK);
+  }));
+}
+function umzug(auf,p){ // holt erst den Fernseher, dann den Stuhl. Morgens umgekehrt
+  const L=-extra-50-polX(),gang=(x,dir,hands)=>figur({x,feet:224,dir,step:Math.floor(p/140)%2?1:-1,reach:0,onGround:true,hands}),TRAEGT=[[-5,-29],[5,-29]];
+  const f=(a,b)=>ramp(p,a,b),hoch=(a,b)=>4*f(a,a+350)*(1-f(b-350,b));
+  if(auf){
+    if(p>=7000)fernseher(TVX,0,p>14500?'rauschen':'',p);
+    if(p<3000)return gang(mix(12,L,f(0,3000)),-1);
+    if(p<7000){const x=mix(L,TVX-20,f(3000,7000));fernseher(x+20,hoch(2600,7000),'',p);return gang(x,1,[[6,-12],[10,-14]])}
+    if(p<10000)return gang(mix(TVX-20,L,f(7000,10000)),-1);
+    if(p<13500){const x=mix(L,5,f(10000,13500));versetzt(x-5,-28,stuhl);return gang(x,1,TRAEGT)}
+    versetzt(0,-28*(1-f(13500,14100)),stuhl);
+    if(p<14100)figur({x:5,feet:224,dir:1,step:0,reach:0,onGround:true,hands:TRAEGT});else sitzt(p,p<14700?'wach':'isst',0);
+    return;
+  }
+  if(p<14200)fernseher(TVX,0,p<1200?'rauschen':'',p);
+  if(p<2600){stuhl();return sitzt(p,'wach',p>1400&&p<2200?1:0,p<700)} // wacht auf und gähnt
+  if(p<3200){versetzt(0,-28*f(2600,3200),stuhl);return figur({x:5,feet:224,dir:1,step:0,reach:0,onGround:true,hands:TRAEGT})}
+  if(p<6400){const x=mix(5,L,f(3200,6400));versetzt(x-5,-28,stuhl);return gang(x,-1,TRAEGT)}
+  if(p<14200)return p<10600?gang(mix(L,TVX+21,f(6400,10600)),1):figur({x:TVX+21,feet:224,dir:-1,step:0,reach:0,onGround:true,hands:[[-10,-14],[-6,-12]]});
+}
+function tragtWeg(p){ // morgens zum Schluss: der Fernseher, dann steht der Polier wieder da
+  const L=-extra-70-polX(),step=Math.floor(p/140)%2?1:-1;schirm=null;
+  const x=p<17600?mix(TVX+21,L,ramp(p,14200,17600)):mix(L,12,ramp(p,17600,TVAB));
+  if(p<17600)fernseher(x-21,4*ramp(p,14200,14500),'',p);
+  figur({x,feet:224,dir:p<17600?-1:1,step,reach:0,onGround:true,hands:p<17600?[[-10,-14],[-6,-12]]:null});
+}
+function fernsehabend(T,lage){
+  const [art,p]=lage,t=calm?0:Date.now();schirm=null;
+  if(art==='auf'||art==='ab')return umzug(art==='auf',p);
+  const zu=art==='schlaeft',jubel=rockets(T)===420,sender=['western','fussball'][Math.floor(Date.now()/20000)%2],was=zu&&!jubel||!calm&&t%20000<350?'rauschen':sender;
+  const f=calm||t%6400>2600?0:ramp(t%6400,0,500)-ramp(t%6400,1700,2300);
+  // Schein des Fernsehers: hinter allem groß und bläulich, auf dem Polier schwach
+  const fl=calm?1:.82+.18*Math.sin(t/130)*Math.sin(t/47),c=was==='western'?'255,190,130':was==='fussball'?'150,235,200':'170,205,255';
+  const schein=(x,y,r,a,k)=>{if(pal.win<.3)return;const q=g.createRadialGradient(ox+x*S,oy+y*S,0,ox+x*S,oy+y*S,r*S);q.addColorStop(0,`rgba(${k},${a*fl})`);q.addColorStop(.45,`rgba(${k},${a*fl*.45})`);q.addColorStop(1,`rgba(${k},0)`);
+    g.save();g.beginPath();g.rect(0,0,W,oy+233*S);g.clip();g.globalCompositeOperation='screen';g.fillStyle=q;g.fillRect(ox+(x-r)*S,oy+(y-r)*S,2*r*S,2*r*S);g.restore()};
+  schein(TVX-3,206,54,.75,'105,165,255');
+  if(nass()){box(30.2,186,1.6,38,INK);box(27,222,8,2,INK)}
+  fernseher(TVX,0,was,t);stuhl();
+  if(jubel){const j=calm?0:Math.floor(t/300)%2;figur({x:26,feet:224,dir:1,step:0,reach:0,onGround:true,bob:j?-1.5:0,hands:[[-9,-24-j*3],[9,-27+j*3]]})}
+  else sitzt(t,zu?'schlaeft':'isst',f,!!p&&t%5000>3400);
+  schein(TVX-24,209,26,.4,c);
+  if(nass()){haube(31,176,37,14);schirm={l:-6,r:68,y:177}}
+  if(zu&&!jubel)schnarcht(13,nass()?172:194);
 }
 
 function schweiss(x,feet){
@@ -731,9 +843,9 @@ function merkeSchnee(){
   if(w&&/snowy/.test(w.lage))schneeZeit=jetzt;
   D.schnee=!!schneeZeit&&!!w&&jetzt-schneeZeit<172800000&&(/snowy/.test(w.lage)||w.grad<=2);
 }
-function schneemann(){
-  if(!D.schnee||lapse)return;
-  const x=turm()?95:85,ball=(y,R)=>{disc(x,y,R+1,INK);disc(x,y,R,'#f6fbff');disc(x-R*.25,y-R*.25,R*.55,'#ffffff')};
+function schneemann(){if(D.schnee&&!lapse){const x=turm()?126:97;gruppe(.8,x,224,x,224,schneeBild)}}
+function schneeBild(){
+  const x=turm()?126:97,ball=(y,R)=>{disc(x,y,R+1,INK);disc(x,y,R,'#f6fbff');disc(x-R*.25,y-R*.25,R*.55,'#ffffff')};
   g.strokeStyle='#5d3d20';line(x-7,208,x-15,201,1.3);line(x-13,203,x-16,204,1);line(x+7,208,x+15,200,1.3);line(x+13,202,x+16,203,1);
   ball(215,8);ball(205,6.2);ball(196.5,4.8);
   box(x-5,199.5,10,2.4,'#e2483d');box(x+2,201,2.6,6,'#e2483d');
@@ -878,31 +990,43 @@ function eule(T,digits){ // sitzt auf einer Stundenziffer, dreht den Kopf und bl
 }
 const HOERN=[['.dr.........','drrr.....r..','drrrr...rrr.','.drrr..rrrkr','..drrrrrrrr.','...rrrrrww..','..rr....rr..'],['............','.drr.....r..','drrrr...rrr.','drrrrrrrrrkr','.dd.rrrrrrr.','....rrrrww..','.....rrrr...']];
 const HOCKT=['.drr.....','drrrr..r.','dr.rr.rrr','dr..r.rkr','drr.rrrr.','.drrrrwn.','..rrrrww.','..rrrrww.','..rrrrr..','..rr.rr..'];
-function eichhorn(T,digits){ // klettert an der ersten Ziffer hoch, springt oben von Zahl zu Zahl und an der letzten wieder herunter
+// An welcher Seite der Ziffer m kann es klettern? Nur wo der untere Balken leuchtet, am liebsten außen und durchgehend. [Seite, oberes Ende]
+const kletterSeite=(m,d,aussen)=>[aussen,-aussen].map(s=>[s,m&(s<0?16:4)?m&(s<0?32:2)?77:119:0]).filter(q=>q[1]).sort((a,b)=>a[1]-b[1])[0];
+function eichhorn(T,digits){ // springt an die erste Ziffer, klettert an ihren Balken hoch, oben von Zahl zu Zahl und an der letzten wieder herunter
   const p=active('eichhorn');if(p<0)return;
-  const da=[0,1,2,3].filter(d=>digits[d]),a=da[0],b=da[da.length-1];if(a==null)return;
-  let o=[].concat(...da.map(d=>oben(digits[d],d)));
-  const li=ORIGIN[a]+(digits[a]&48?-3:39),re=ORIGIN[b]+55,links=rueck('eichhorn'),z=1.3,col={r:'#c4622f',d:'#8f3e1e',w:'#fff0d8',k:INK,n:'#7a4a24'};
-  let hin=li,her=re;if(links){o=o.slice().reverse();hin=re;her=li}
-  const start=links?340+extra:-extra-20,ziel=links?-extra-20:340+extra,n=o.length,SP=520,ruhig=(24000-10800-(n-1)*SP)/n,d=links?-1:1;
-  const lauf=(x,y,takt,flip)=>sprite(HOERN[Math.floor(p/takt)%2],x-6*z,y-7*z,z,flip,col);
-  const klettern=(x,y,ab)=>gedreht(x,y,(links?1:-1)*(ab?-1:1)*Math.PI/2,()=>lauf(x,y+3.5*z,90,links));
-  if(p<3000)return lauf(mix(start,hin,p/3000),224,90,links);
-  if(p<5400){const f=(p-3000)/2400;return f<.88?klettern(hin,mix(220,o[0][1]+4,f/.88)):lauf(mix(hin,o[0][0],(f-.88)/.12),o[0][1],90,links)}
-  let q=p-5400;
+  const links=rueck('eichhorn'),d=links?-1:1,z=1.3,col={r:'#c4622f',d:'#8f3e1e',w:'#fff0d8',k:INK,n:'#7a4a24'};
+  const da=[0,1,2,3].filter(i=>digits[i]);if(!da.length)return;if(links)da.reverse();
+  const a=da[0],b=da[da.length-1],A=kletterSeite(digits[a],a,-d),B=kletterSeite(digits[b],b,d);if(!A||!B)return;
+  const kante=(i,q)=>ORIGIN[i]+(q[0]<0?-3:55),hin=kante(a,A),her=kante(b,B),U=149;
+  let o=[].concat(...da.map(i=>{const l=oben(digits[i],i);return links?l.reverse():l}));
+  // Punkte weglassen, die es sonst rückwärts laufen müsste
+  const anfang=o.filter(q=>q[0]>ORIGIN[a]-1&&q[0]<ORIGIN[a]+53),schluss=o.filter(q=>q[0]>ORIGIN[b]-1&&q[0]<ORIGIN[b]+53);
+  if(A[0]===d)o=o.filter(q=>anfang.indexOf(q)<0||q===anfang[anfang.length-1]);
+  if(B[0]===-d&&a!==b)o=o.filter(q=>schluss.indexOf(q)<0||q===schluss[0]);
+  const start=links?340+extra:-extra-20,ziel=links?-extra-20:340+extra,n=o.length,SP=520,ruhig=(24000-11800-(n-1)*SP)/n;
+  const lauf=(x,y,flip)=>sprite(HOERN[Math.floor(p/90)%2],x-6*z,y-7*z,z,flip,col);
+  const klettern=(x,y,s,ab)=>gedreht(x,y,(s<0?-1:1)*Math.PI/2,()=>lauf(x,y+3.5*z,ab?s<0:s>0));
+  const sprung=(P,Q,f,h)=>{const x=mix(P[0],Q[0],f),y=mix(P[1],Q[1],f)-Math.sin(f*Math.PI)*h,s=Q[0]<P[0]?-1:1;gedreht(x,y-4,s*Math.atan2(Q[1]-P[1]-Math.cos(f*Math.PI)*h*3,abs(Q[0]-P[0])+8)*.8,()=>sprite(HOERN[0],x-6*z,y-7*z,z,s<0,col))};
+  const ab=[hin+A[0]*20,224],an=[her+B[0]*20,224];
+  if(p<3000)return lauf(mix(start,ab[0],p/3000),224,links);
+  if(p<3600)return sprung(ab,[hin,U+4],(p-3000)/600,8);
+  if(p<5200)return klettern(hin,mix(U,A[1],(p-3600)/1600),A[0]);
+  if(p<5700)return sprung([hin,A[1]+4],o[0],(p-5200)/500,9);
+  let q=p-5700;
   for(let i=0;i<n;i++){
     if(q<ruhig){
       const knabbert=q%360<180;sprite(HOCKT,o[i][0]-4.5*z,o[i][1]-10*z+(knabbert?0:.4),z,(links?1:0)!==(q>ruhig*.35&&q<ruhig*.6&&i%2?1:0),col);return;
     }
     q-=ruhig;
     if(i<n-1){
-      if(q<SP){const f=q/SP,A=o[i],B=o[i+1],w=abs(B[0]-A[0]);gedreht(mix(A[0],B[0],f),mix(A[1],B[1],f)-Math.sin(f*Math.PI)*Math.min(12,4+w*.14)-4,d*(f-.5)*.9,()=>sprite(HOERN[0],mix(A[0],B[0],f)-6*z,mix(A[1],B[1],f)-Math.sin(f*Math.PI)*Math.min(12,4+w*.14)-7*z,z,links,col));return}
+      if(q<SP){const f=q/SP,P=o[i],Q=o[i+1],w=abs(Q[0]-P[0]),h=Math.min(12,4+w*.14);gedreht(mix(P[0],Q[0],f),mix(P[1],Q[1],f)-Math.sin(f*Math.PI)*h-4,d*(f-.5)*.9,()=>sprite(HOERN[0],mix(P[0],Q[0],f)-6*z,mix(P[1],Q[1],f)-Math.sin(f*Math.PI)*h-7*z,z,links,col));return}
       q-=SP;
     }
   }
-  const e=o[n-1];
-  if(q<2400){const f=q/2400;return f<.12?lauf(mix(e[0],her,f/.12),e[1],90,links):klettern(her,mix(e[1]+4,220,(f-.12)/.88),true)}
-  lauf(mix(her,ziel,Math.min(1,(q-2400)/3000)),224,90,links);
+  if(q<500)return sprung(o[n-1],[her,B[1]+4],q/500,6);
+  if(q<2100)return klettern(her,mix(B[1],U,(q-500)/1600),B[0],true);
+  if(q<2700)return sprung([her,U+4],an,(q-2100)/600,8);
+  lauf(mix(an[0],ziel,Math.min(1,(q-2700)/3000)),224,links);
 }
 const FUCHS=['.............d..d..','.............oo.oo.','.ww..........ooooo.','wwwoo.......oookook','wwooooooooooooowwwk','.wooooooooooooowww.','...ooooooooooooww..','....oooooooooo.....'];
 const PFOTEN=[['.....d.d.....d.d...','....d...d...d...d..'],['......dd.....dd....','......dd.....dd....']];
@@ -1163,7 +1287,7 @@ function fireworks(T,top,tall){
     g.globalAlpha=1;
   }
 }
-const lively=T=>{if(schar.spatzen&&schar.spatzen.fliegt||schar.tauben&&schar.tauben.fliegt||Object.keys(EVENTS).some(k=>active(k)>=0)||rockets(T)>0)return true;const b=baumLage(T);return b.auf>=0||b.ab>=0};
+const lively=T=>{const tv=tvLage();if(tv&&(tv[0]==='auf'||tv[0]==='ab')||schar.spatzen&&schar.spatzen.fliegt||schar.tauben&&schar.tauben.fliegt||Object.keys(EVENTS).some(k=>active(k)>=0)||rockets(T)>0)return true;const b=baumLage(T);return b.auf>=0||b.ab>=0};
 
 // ---------- Sanduhr: läuft in einer Minute durch und dreht sich zum Minutenwechsel ----------
 const GX=160, GY=115, FLIP=900;
@@ -1375,7 +1499,7 @@ function fass(){
 // ---------- Neue Ideen: Solarpanel, Thermometer, Banner, Feste ----------
 // ORT legt fest, wo auf der Plattform was steht. Die Regentonne lehnt immer an der Hauswand.
 const wand=()=>TURM?(TURM.eng?TURM.x+7*TURM.w/88:TURM.x+TURM.w-7*TURM.w/88):0;
-const polX=()=>turm()?36:0; // der Polier rückt neben die Tonne
+const polX=()=>turm()?39:8; // der Polier rückt neben die Tonne
 function orte(){
   const links=TURM&&!TURM.eng,frei=D.tonnen.length&&!turm()?tonnenAb()-15.5:999,t=links?wand()+16:Math.min(TURM?wand()-15:219,frei); // bei vielen Tonnen rückt die Regentonne zur Seite
   return {t,s:links?(t+90<32?t+66:197):t-46,links};
@@ -1475,7 +1599,7 @@ function ei(x,y,w,a,b){
 }
 const HASE=['..ww..ww..','..wp..pw..','..wp..pw..','..wp..pw..','..wwwwww..','.wwwwwwww.','.wkwwwwkw.','.wwwppwww.','..wwwwww..','.wwwwwwww.','wwwbbbbwww','wwwbbbbwww','.wwbbbbww.','.www..www.'];
 function festSchmuck(T){
-  const f=fest(T),x=(turm()?10:0);
+  const f=fest(T),x=turm()?16:0;
   if(f==='kuerbis')[[108,8,0],[126,10.5,1],[143,7,2]].forEach(k=>kuerbis(x+k[0],k[1],k[2]));
   if(f==='ostern'){
     const h=calm?0:Date.now()%3600;
@@ -1595,10 +1719,11 @@ function baum(T){
     g.globalAlpha=1;
   }else tannenbaum(x,oben,true);
 }
+const festlich=()=>(E.deko||Date.now()<festBis)&&(!!kerzenAn(festtag(T0))||/kuerbis|ostern/.test(fest(T0)||'')); // steht Schmuck auf der Plattform?
 function kerzen(T){ // jeden Adventssonntag brennt eine mehr, bis zum zweiten Feiertag
   const n=E.deko||Date.now()<festBis?kerzenAn(festtag(T)):0;if(!n)return;
   for(let i=0;i<4;i++){
-    const x=(turm()?116:106)+i*12,h=i<n?21-(n-i)*2:21,y=224-h,f=calm?0:Math.sin(Date.now()/170+i*2.3)*.5+Math.sin(Date.now()/67+i)*.3;
+    const x=turm()?144+i*9.6:115+i*10,h=i<n?21-(n-i)*2:21,y=224-h,f=calm?0:Math.sin(Date.now()/170+i*2.3)*.5+Math.sin(Date.now()/67+i)*.3;
     box(x-4.6,y-1,9.2,h+1,INK);box(x-3.6,y,7.2,h,'#d8342c');box(x-3.6,y,2,h,'#f0594c');box(x-3.6,y,7.2,1.6,'#ff8d7d');box(x+1.4,y+1.6,1.4,3.4,'#ff8d7d');
     box(x-.5,y-3,1,3,INK);box(x-6,222,12,2,'#c9a23c');
     if(i<n){
@@ -1898,10 +2023,6 @@ function blaettern(n){
 function wach(){clearTimeout(ruhig);if(seite||!$('mehr').hidden)ruhig=setTimeout(heim,60000)}
 $('vor').onclick=()=>blaettern(-proSeite);$('nach').onclick=()=>blaettern(proSeite);
 ['pointerdown','wheel','touchmove','keydown'].forEach(k=>root.addEventListener(k,wach,{passive:true}));
-function ganzerKalender(){ // öffnet die Kalenderseite von Home Assistant
-  if(!H||probe)return;
-  history.pushState(null,'','/calendar');window.dispatchEvent(new CustomEvent('location-changed',{bubbles:true,composed:true,detail:{replace:false}}));
-}
 // Kleines Fenster für Termine und Wetterwarnungen
 let vorher=null;
 function fensterAuf(titel,wann,ort,leute,text){
@@ -1954,7 +2075,6 @@ function zeigeKalender(){
       links.appendChild(el('span','',tag.toLocaleDateString(LG,{day:'numeric',month:breite<260?'short':'long'})));
       kopf.appendChild(links);if(D.tage[+tag])kopf.appendChild(el('b','',D.tage[+tag]));
       if(breite<240)kopf.className='eng'; // Wochentag über die ganze Breite, Wetter neben dem Datum
-      if(H&&!probe){tippbar(kopf,ganzerKalender);kopf.title=TX.kalender}
       k.appendChild(kopf);
       const da=termine.filter(e=>an(e,tag,next)).sort((a,b)=>(b.ganz-a.ganz)||(a.von-b.von)),kurz=da.filter(e=>!mehr(e));
       if(spuren.length){
