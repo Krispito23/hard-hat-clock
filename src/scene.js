@@ -386,6 +386,21 @@ const D={schnee:false,wetter:null,warnung:null,regen:null,sonne:null,windkmh:nul
 const FONT='"Trebuchet MS","Avenir Next",system-ui,sans-serif';
 const GREY='#8fa0b3';
 const wide=()=>extra>=68&&!isTall();
+// ---------- Antippen: Jedes Bild merkt sich, wo Schilder und Anzeigen stehen ----------
+let ziele=[]; // [Entität oder Funktion, x, y, Breite, Höhe] in Bildpunkten der Leinwand
+const ziel=(was,x,y,w,h)=>{if(was)ziele.push([was,x,y,w,h])};
+const zielE=(was,x,y,w,h)=>ziel(was,ox+x*S,oy+y*S,w*S,h*S);
+function treffer(e){
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*HP/r.height;let nah=10*DPR,gut=null;
+  for(let i=ziele.length-1;i>=0;i--){ // oben liegende zuerst, knapp daneben zählt auch
+    const [was,a,b,w,h]=ziele[i],d=Math.max(a-x,x-a-w,b-y,y-b-h,0);
+    if(!d)return was;if(d<nah){nah=d;gut=was}
+  }
+  return gut;
+}
+const mehrInfo=id=>{if(H&&H.states[id])root.host.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:id}}))};
+cv.addEventListener('click',e=>{const z=treffer(e);if(typeof z==='function')z();else if(z)mehrInfo(z)});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')cv.style.cursor=treffer(e)?'pointer':''});
 const unit=()=>wide()?Math.min(1.35,(extra+8)/96)*S:Math.max(S,1.62*DPR);
 function label(s,x,y,size,color,align,weight,max,kleiner){ // kleiner: so weit darf die Schrift schrumpfen, 1 heißt gar nicht
   g.font=(weight||700)+' '+size+'px '+FONT;g.textAlign=align||'left';g.textBaseline='alphabetic';g.fillStyle=color;
@@ -410,7 +425,7 @@ function hochhaus(l){
   const T2=schildText();if(!T2||!turm()&&!schmal())return;
   const eng=!turm(),re=10,li=wide()?craneX()+7:Math.max(l+6,-90),w=eng?88:Math.min(88,re-li),x=eng?226+Math.min(extra,10):(wide()?(re+li)/2:re-w/2)-w/2,y=eng?craneY()-56:76,h=37;
   const c=pal.raw,k=w/88,wand=blend(c.near,c.pit,.35),dunkel=blend(c.near,c.pit,.8),dach=y+h+9,sp=[],ze=[];
-  TURM={x,y,w,eng,sp,ze,wand,dunkel,dach};
+  TURM={x,y,w,h,eng,sp,ze,wand,dunkel,dach};
   for(let a=x+12*k;a<x+w-14*k;a+=7)sp.push(a);
   box(x+7*k,dach,w-14*k,225-dach,wand);box(x+7*k,dach,w-14*k,2,blend(c.near,c.far,.6));
   for(let b=dach+7,n=5000;b<(eng?56:220);ze.push(b),b+=8)for(let a=x+12*k;a<x+w-14*k;a+=7,n++)box(a,b,3.5,4,hash(n)<.12+.3*pal.win?'#ffcf7a':dunkel);
@@ -446,19 +461,23 @@ function platzMachen(T){
 const MEHR=4; // so viele Schilder hängen höchstens gleichzeitig
 function boards(T){
   platzMachen(T);windsack();
+  if(TURM)zielE(schildQuelle(),TURM.x,TURM.y,TURM.w,TURM.h);
+  if(D.windkmh!=null)zielE(D.windQuelle,craneX()-3,Math.max(craneY()-(schmal()?33:39),3-y0/S)-3,28,18);
   const big=wide(),jib=craneY(),liste=D.tafeln.slice(0,D.warnung?MEHR-1:MEHR); // eine Warnung verdrängt das letzte Schild
-  if(D.warnung)liste.push([25,WARN[D.warnung.stufe]||WARN[1],warnung]);
+  if(D.warnung)liste.push([25,WARN[D.warnung.stufe]||WARN[1],warnung,D.warnung.id||zeigeWarnText]);
+  const tippen=(p,a)=>{if(sicht>.5)ziel(p[3],...a)};
   const T2=!TURM&&schildText();
   if(T2){ // kein Platz für das Hochhaus
     const X=ox+160*S,Y=oy+(jib-8)*S,t=T2[0]+'  '+T2[1],f=15.4*DPR;
     label(t,X+DPR,Y+DPR,f,pal.shade,'center',700,200*S);label(t,X,Y,f,'#fff','center',700,200*S);
+    ziel(schildQuelle(),X-70*S,Y-f,140*S,f*1.3);
   }
   if(sicht>0&&liste.length){
     g.globalAlpha=sicht;
     if(big){ // rechts untereinander auf zwei Pfosten
       const cx=314+extra/2,oben=40,luft=5,summe=liste.reduce((n,p)=>n+p[0],0),u=Math.min(unit(),(130-luft*(liste.length-1))/summe*S);
       [-30,28].forEach(d=>box(cx+d*u/S,oben+4,3,221-oben,'#5d6874'));
-      let y=oben;liste.forEach(p=>{const a=plate(cx,y,u,p[1],p[0]);p[2](a[0],a[1],u);y+=p[0]*u/S+luft});
+      let y=oben;liste.forEach(p=>{const a=plate(cx,y,u,p[1],p[0]);p[2](a[0],a[1],u);tippen(p,a);y+=p[0]*u/S+luft});
     }else{ // am Kran, höchstens zwei nebeneinander, wenn die Höhe reicht
       const n=liste.length,oben=!isTall(),luft=5,platz=Math.min(324+2*extra,430),start=jib+(schmal()?5:8),frei=oben?jib-8+y0/S:60-start; // flach: über dem Ausleger, sonst verdecken sie die Ziffern
       const reihen=sp=>{const r=[];for(let i=0;i<n;i+=sp)r.push(Math.max.apply(0,liste.slice(i,i+sp).map(p=>p[0])));return r};
@@ -470,7 +489,7 @@ function boards(T){
         liste.slice(z*sp,z*sp+sp).forEach((q,i)=>{
           if(schmal()&&z&&i&&p>=0)g.globalAlpha=sicht*(1-ramp(p,0,700)+ramp(p,FENSTERZEIT-700,FENSTERZEIT)); // gibt das Bild im Hochhaus frei
           if(!oben)[-34,34].forEach(d=>{const x=mitte[i]+d*u/S,ab=z?seil+(liste[i][0]-r[0])*u/S:jib;box(x-1,ab,2,y-ab,INK);box(x-.5,ab,1,y-ab,'#d8c9a0')});
-          const e=plate(mitte[i],y,u,q[1],q[0]);q[2](e[0],e[1],u);g.globalAlpha=sicht;
+          const e=plate(mitte[i],y,u,q[1],q[0]);q[2](e[0],e[1],u);if(g.globalAlpha>.5)tippen(q,e);g.globalAlpha=sicht;
         });
         y+=h*u/S;seil=y;y+=luft;
       });
@@ -480,11 +499,11 @@ function boards(T){
   tonnenLinks=999;tonneX=null;
   if(D.tonnen.length){
     const n=D.tonnen.length,rand=!big&&turm(),x0=big?322+extra*.36-n*11:rand?318+extra*.5-n*11:284-n*22,u=unit();
-    D.tonnen.forEach((b,i)=>bin(x0+i*22,b.farbe,b.deckel));
+    D.tonnen.forEach((b,i)=>{bin(x0+i*22,b.farbe,b.deckel);zielE(b.id,x0+i*22-1,197,21,27)});
     const zz=big?[D.tonnenText]:D.tonnenText.split(/: /).map((q,i)=>i?(/ \+ /.test(q)?q.replace(/ ?tonne/ig,''):q):q+':'),f=8*u,ho=1+9.8*zz.length;g.font='700 '+f+'px '+FONT;
     const w=Math.min(big?1e9:(80+extra)*S,Math.max.apply(0,zz.map(q=>g.measureText(q).width))+8*u),mid=Math.max(big||rand?w/2+4*DPR:ox+239*S+w/2,Math.min(W-w/2-4*DPR,ox+(x0+n*11-2)*S)),Y=oy+192*S-(ho+2)*u;
     g.fillStyle=INK;g.fillRect(mid-w/2-u,Y-u,w+2*u,(ho+2)*u);g.fillStyle='#ffd23f';g.fillRect(mid-w/2,Y,w,ho*u);
-    zz.forEach((q,i)=>label(q,mid,Y+(8.4+i*9.4)*u,f,INK,'center',700,w-4*u));tonnenLinks=(mid-w/2-ox)/S;tonneX=x0;
+    zz.forEach((q,i)=>label(q,mid,Y+(8.4+i*9.4)*u,f,INK,'center',700,w-4*u));ziel(D.tonnen[0].id,mid-w/2,Y,w,ho*u);tonnenLinks=(mid-w/2-ox)/S;tonneX=x0;
   }
 }
 let tonnenLinks=999,tonneX=null;
@@ -555,7 +574,11 @@ function hoist(job,t,T,teil){
   const w=wechsel,mauerZeit=!calm&&(w?w.p<23700?w.alt:w.neu:teil)==='mauer';
   const jib=craneY(),home=mauerZeit?GX:(wide()?82:134)+(wide()?34:5)*Math.sin(Date.now()/240000),rest=jib+11;
   let x=home,y=rest,load='crate',lock=0;
-  if(w&&w.p>=17000){ // hebt das neue Teil für die Mitte herauf
+  if(w&&w.p>=9000&&w.p<17000){ // nimmt das alte Teil an den Haken und setzt es auf der Plattform ab
+    x=mix(home,GX,ramp(w.p,9000,10200)-ramp(w.p,16000,17000));
+    y=w.p<14600?mix(rest,HAKEN,ramp(w.p,10200,11800))+AB*ramp(w.p,12000,14400):mix(HAKEN+AB,rest,ramp(w.p,14700,16100));
+    load=w.p<10200||w.p>16000?'crate':'';
+  }else if(w&&w.p>=17000){ // hebt das neue Teil für die Mitte herauf
     x=mix(home,GX,ramp(w.p,21500,23700)-ramp(w.p,27500,29500));
     y=w.p<19200?mix(rest,DEEP,ramp(w.p,17000,19000)):w.p<26200?mix(mix(DEEP,64,ramp(w.p,19200,21500)),HAKEN,ramp(w.p,23800,25800)):mix(HAKEN,rest,ramp(w.p,26200,27500));
     load=w.p<19100||w.p>27400?'crate':w.p<26000?'teil':'';
@@ -585,9 +608,10 @@ function hoist(job,t,T,teil){
   box(x-.4,jib+2,.8,y-jib-2,y>rest+2?'#ffd27a':pal.crane);
   if(load==='crate')box(x-4,y,8,4,'#d9a45c');
   else{box(x-2,y-2,4,3,'#ffb02e');box(x-.5,y+1,1,2,'#ffb02e')}
-  if(load==='teil'){
-    g.strokeStyle='#ffd27a';line(x,y+1,x-13,y+9,.8);line(x,y+1,x+13,y+9,.8);
-    versetzt(x-GX,y-HAKEN,()=>TEILE[w.neu][1](w.ms,false));
+  if(load==='teil'||w&&w.p>11800&&w.p<14600){
+    g.strokeStyle='#ffd27a';const [b,h]=(load==='teil'?w.neu:w.alt)==='mauer'?[16.5,BODEN-HAKEN]:[13,9]; // die Mauer ist noch niedrig und hängt an ihrem Brett
+    line(x,y+1,x-b,y+h,.8);line(x,y+1,x+b,y+h,.8);
+    if(load==='teil')versetzt(x-GX,y-HAKEN,()=>TEILE[w.neu][1](w.neu==='mauer'?26000:w.ms,false));
   }
   if(load==='beam'){
     const up=tilted(job.i),cy=y+mix(12,up?27:12,lock);
@@ -1165,14 +1189,14 @@ function hourglass(ms){
 function birne(T,teil){
   const w=wechsel;
   if(calm)return 0;
-  if(w)return w.alt==='mauer'?1-ramp(w.p,10500,12000):w.neu==='mauer'?ramp(w.p,27600,29600):0;
+  if(w)return w.alt==='mauer'?1-ramp(w.p,7000,8800):w.neu==='mauer'?ramp(w.p,27600,29600):0;
   if(teil!=='mauer')return 0;
   const p=baumLage(T).auf;
   return p<0?1:1-ramp(p,0,700)+ramp(p,11100,12600);
 }
 let seil=0;
 // Jedes Teil bekommt die Millisekunden der laufenden Minute. frei ist falsch, solange es getragen wird oder am Haken hängt.
-const HAKEN=80,BODEN=143;
+const HAKEN=80,BODEN=143,AB=224-BODEN-3; // AB: so tief liegt die Plattform unter dem Platz in der Mitte
 function versetzt(dx,dy,f){const a=ox,b=oy;ox+=dx*S;oy+=dy*S;f();ox=a;oy=b}
 const brett=()=>{box(GX-18,BODEN-1,36,4,pal.shade);box(GX-17,BODEN,34,2.4,'#c9793a');box(GX-17,BODEN,34,.8,'#eba45c')};
 const STEIN=['#c4552f','#b0492a','#d06a3c'];
@@ -1271,12 +1295,13 @@ function mitteStellen(T){
 function mitteZeichnen(T,teil){
   const ms=((T%60000)+60000)%60000,w=wechsel;
   if(!w||w.p>=26000){TEILE[teil][1](ms,true);if(!w)return}
-  const p=w.p,ab=224-BODEN-3,dx=Math.max(0,p-14800)*.03;
-  if(p<12000)TEILE[w.alt][1](ms,true);
-  else if(dx<200+extra)versetzt(dx,ab*ramp(p,12000,14400),()=>TEILE[w.alt][1](ms,false));
-  if(p>=12000&&p<14600){ // abgeseilt
-    const y=BODEN-2+ab*ramp(p,12000,14400);g.strokeStyle='#d8c9a0';[-14,14].forEach(d=>line(GX+d,HAKEN-20,GX+d,y,.8));
-  }
+  if(w.p<12000)TEILE[w.alt][1](altZeit(w),true);
+}
+const altZeit=w=>w.alt==='mauer'?Math.min(w.ms,11700):w.ms; // am Haken kommt kein Stein mehr dazu
+function wegtragen(){ // kommt erst nach Solarpanel und Regentonne, das alte Teil zieht davor vorbei
+  const w=wechsel;if(!w)return;
+  const p=w.p,dx=Math.max(0,p-14800)*.03;
+  if(p>=12000&&dx<200+extra)versetzt(dx,AB*ramp(p,12000,14400),()=>TEILE[w.alt][1](altZeit(w),false));
   // Zwei Arbeiter kommen von beiden Seiten und tragen das alte Teil nach rechts weg
   if(p<29900)[-1,1].forEach(d=>{
     const weg=Math.max(0,11800-p)*.04,x=GX+d*(25+weg)+dx,geht=weg>0||dx>0;
@@ -1335,11 +1360,12 @@ function orte(){
   const links=TURM&&!TURM.eng,t=links?wand()+16:TURM?wand()-15:219;
   return {t,s:links?(t+90<32?t+66:197):t-46,links};
 }
-function schildchen(s,x,y,farbe,anker,klein){ // kleines Schild, gibt linke und rechte Kante zurück
+const wert=id=>probe?null:id; // Beispieldaten haben keine Entität
+function schildchen(s,x,y,farbe,anker,klein,was){ // kleines Schild, gibt linke und rechte Kante zurück
   const u=Math.min(unit(),1.35*S)*(klein||1),f=7.6*u;g.font='700 '+f+'px '+FONT;
   const b=g.measureText(s).width+6*u,m=ox+x*S,X=anker==='links'?m:anker==='rechts'?m-b:m-b/2,Y=oy+y*S;
   g.fillStyle=INK;g.fillRect(X-u,Y-u,b+2*u,12*u);g.fillStyle=farbe;g.fillRect(X,Y,b,10*u);
-  label(s,X+b/2,Y+7.8*u,f,INK,'center',700);
+  label(s,X+b/2,Y+7.8*u,f,INK,'center',700);ziel(was,X,Y,b,10*u);
   return [(X-u-ox)/S,(X+b+u-ox)/S];
 }
 const komma=n=>n.toLocaleString(LG,{maximumFractionDigits:1});
@@ -1351,10 +1377,12 @@ function fallrohr(){ // läuft an der Hauswand herunter, hinter den Ziffern
   for(let y=a+9;y<180;y+=22)box(x-1,y,5.2,1.6,ROHR2);
 }
 function werteSchilder(){
+  if(D.sonne!=null)zielE(wert(C.solar_entity),orte().s-19,192,38,32);
+  if(D.regen)zielE(wert(C.rain_entity),orte().t-14,190,28,34);
   const o=orte();let ende=o.links?0:233;
   if(!o.links&&tonnenLinks<ende+3)ende=tonnenLinks-3;
-  if(D.regen&&D.regen.heute>=.1){const e=schildchen(komma(D.regen.heute)+' mm',o.links?wand()+5.4:ende,170.5,'#a9e2ff',o.links?'links':'rechts');ende=e[0]-2}
-  if(D.sonne!=null)schildchen('☀ '+komma(D.sonne)+' h',o.links?o.s:Math.min(o.s+18,ende),170.5,'#ffe27a',o.links?'':'rechts');
+  if(D.regen&&D.regen.heute>=.1){const e=schildchen(komma(D.regen.heute)+' mm',o.links?wand()+5.4:ende,170.5,'#a9e2ff',o.links?'links':'rechts',1,wert(C.rain_entity));ende=e[0]-2}
+  if(D.sonne!=null)schildchen('☀ '+komma(D.sonne)+' h',o.links?o.s:Math.min(o.s+18,ende),170.5,'#ffe27a',o.links?'':'rechts',1,wert(C.solar_entity));
 }
 function solar(T){
   if(D.sonne==null)return;
@@ -1387,12 +1415,13 @@ function thermometer(){ // hängt am Kranmast, kleine Schilder zeigen Höchst- u
   box(x-4.4,oben-4,8.8,h+14,INK);box(x-3.4,oben-3,6.8,h+12,'#f4f1e6');
   box(x-1.5,oben-1.4,3,h+3,'#c9d2da');box(x-1,Y(w.grad),2,oben+h+3-Y(w.grad),c);disc(x,oben+h+4.6,3,c);
   for(let v=Math.ceil(lo/10)*10;v<=hi;v+=10)box(x+1.8,Y(v)-.3,1.6,.7,v?'#5d6874':INK);
+  zielE(wert(C.temperature_entity),x-5,oben-4,10,h+15);
   const u=Math.min(unit(),1.35*S)/S;let a=Y(m[1]),b=Y(m[0]);const d=12.6*u-(b-a);if(d>0){a-=d/2;b+=d/2}
   const unten=schmal()&&D.tafeln.length+(D.warnung?1:0)>2;let ende=x+4; // Handy hochkant mit zwei Reihen Schildern: Werte unter die Ziffern
   [[m[1],a,'#ff8a7a','▲'],[m[0],b,'#8fd0ff','▼']].forEach(z=>{
     const y=Y(z[0]);box(x-4.4,y-.6,8.8,1.2,z[2]);
-    if(unten){ende=schildchen(z[3]+Math.round(ausC(z[0]))+'°',ende+2.5,170.5,z[2],'links')[1];return}
-    if(platz)schildchen(z[3]+Math.round(ausC(z[0]))+'°',rechts?x+6.4:x-6.4,z[1]-5*u,z[2],rechts?'links':'rechts',rechts?1:.88);
+    if(unten){ende=schildchen(z[3]+Math.round(ausC(z[0]))+'°',ende+2.5,170.5,z[2],'links',1,wert(C.temperature_entity))[1];return}
+    if(platz)schildchen(z[3]+Math.round(ausC(z[0]))+'°',rechts?x+6.4:x-6.4,z[1]-5*u,z[2],rechts?'links':'rechts',rechts?1:.88,wert(C.temperature_entity));
   });
 }
 // Banner: zieht der Doppeldecker hinter sich her
@@ -1443,6 +1472,10 @@ function festSchmuck(T){
   }
 }
 // ---------- Leuchtschild am Hochhaus: Inhalt frei wählbar ----------
+function schildQuelle(){ // was sich beim Antippen des Leuchtschilds öffnet
+  const art=C.sign_content||'weather';if(probe||art==='text'&&C.sign_text)return null;
+  return art==='entity'&&D.schild?C.sign_entity:art==='countdown'&&E.banner.text&&E.banner.datum?null:C.weather_entity;
+}
 function schildText(){ // [groß, klein, Farbe] oder leer
   const farbe=C.sign_color||'#ffd23f',mit=(a,b)=>[(C.sign_icon?C.sign_icon+' ':'')+a,C.sign_name||b,farbe],art=C.sign_content||'weather';
   if(art==='none')return null;
@@ -1693,7 +1726,7 @@ function voegelSitzen(art,T,plan,t){
 
 function draw(T,digits,plan,t){
   scenery();
-  T0=T;
+  T0=T;ziele=[];
   const teil=mitteStellen(T),ms=((T%60000)+60000)%60000;
   seil=birne(T,teil);
   g.drawImage(back2,0,0);
@@ -1723,6 +1756,7 @@ function draw(T,digits,plan,t){
   kerzen(T);festSchmuck(T);
   voegelSitzen('spatzen',T,plan,t);
   werteSchilder();
+  wegtragen();
   cat();fuchs();waschbaer();
   ufo();
   versetzt(polX(),0,()=>polier(T,!!plan));if(schirm){schirm.l+=polX();schirm.r+=polX()}
@@ -1817,21 +1851,69 @@ const hhmm=d=>zwoelf?(d.getHours()+11)%12+1+':'+two(d.getMinutes())+(d.getHours(
 // "2026-12-27" ist ein ganzer Tag in Ortszeit, mit Uhrzeit ein fester Zeitpunkt
 const zeit=s=>/^\d{4}-\d\d-\d\d$/.test(s)?new Date(+s.slice(0,4),s.slice(5,7)-1,+s.slice(8)):new Date(s);
 const PLUGINS=()=>Array.isArray(window.hardHatClockPlugins)?window.hardHatClockPlugins:[];
+// Google liefert Beschreibungen manchmal als HTML. Daraus wird reiner Text, nichts davon landet als HTML auf der Seite
+const klartext=x=>{const t=String(x||'').replace(/\r/g,'');return (/<[a-z][^>]*>|&#?\w+;/i.test(t)?new DOMParser().parseFromString(t.replace(/<br\s*\/?>|<\/(p|div|li)>/gi,'\n'),'text/html').body.textContent:t).replace(/\n{3,}/g,'\n\n').trim()};
 function termin(e,kal){
   const a=e.start.dateTime||e.start.date||e.start,b=(e.end&&(e.end.dateTime||e.end.date))||e.end||a;
   const name=String(e.summary||TX.termin).trim(),icon=/geburtstag|birthday/i.test(kal.entity||'')?'🎂':(ICONS.find(r=>r[0].test(name))||[])[1]||'';
-  const t={name,icon,leute:[kal.name],von:zeit(a),bis:zeit(b),ganz:/^\d{4}-\d\d-\d\d$/.test(a)};
+  const t={name,icon,leute:[kal.name],von:zeit(a),bis:zeit(b),ganz:/^\d{4}-\d\d-\d\d$/.test(a),location:klartext(e.location),description:klartext(e.description)};
   PLUGINS().forEach(p=>{if(p.event)p.event(t,e,kal)});
   return t;
 }
 const farbeVon=x=>FARBEN[x]||GRUND;
-let termine=[],kalInfo='',geladen=false;
+let termine=[],kalInfo='',geladen=false,bisTag=0; // bisTag: so weit reichen die geladenen Termine
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function tippbar(e,f){ // mit Finger, Maus und Tastatur
+  e.setAttribute('role','button');e.tabIndex=0;e.onclick=f;
+  e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}};
+}
+// Blättern: seite zählt die Tage ab heute. Eine Minute ohne Tippen, dann steht wieder heute da
+let seite=0,weit=31,proSeite=7,ruhig=0; // weit: so viele Tage sind geladen
+function heim(){const neu=seite;seite=0;weit=31;fensterZu();if(neu)blaettern(0)}
+function blaettern(n){
+  seite=Math.max(0,Math.min(366,seite+n));
+  if(seite+proSeite>weit){weit=seite+proSeite+31;ladeKalender()}
+  zeigeKalender();$('kal').scrollTop=0;wach();
+}
+function wach(){clearTimeout(ruhig);if(seite||!$('mehr').hidden)ruhig=setTimeout(heim,60000)}
+$('vor').onclick=()=>blaettern(-proSeite);$('nach').onclick=()=>blaettern(proSeite);
+['pointerdown','wheel','touchmove','keydown'].forEach(k=>root.addEventListener(k,wach,{passive:true}));
+function ganzerKalender(){ // öffnet die Kalenderseite von Home Assistant
+  if(!H||probe)return;
+  history.pushState(null,'','/calendar');window.dispatchEvent(new CustomEvent('location-changed',{bubbles:true,composed:true,detail:{replace:false}}));
+}
+// Kleines Fenster für Termine und Wetterwarnungen
+let vorher=null;
+function fensterAuf(titel,wann,ort,leute,text){
+  const m=$('mehr'),k=el('div','karte'),zu=el('button','zu','✕');
+  m.textContent='';k.setAttribute('role','dialog');k.setAttribute('aria-modal','true');k.setAttribute('aria-label',titel);
+  zu.type='button';zu.setAttribute('aria-label',TX.schliessen);zu.onclick=fensterZu;
+  k.appendChild(zu);k.appendChild(el('strong','titel',titel));k.appendChild(el('p','wann',wann));
+  if(ort)k.appendChild(el('p','ort','📍 '+ort));
+  if(leute&&leute.length){const p=el('p','leute');leute.forEach(x=>{const s=el('span','',x),i=el('i');i.style.background=farbeVon(x);s.insertBefore(i,s.firstChild);p.appendChild(s)});k.appendChild(p)}
+  if(text)k.appendChild(el('p','text',text));
+  m.appendChild(k);vorher=root.activeElement;m.hidden=false;zu.focus({preventScroll:true});wach();
+}
+function fensterZu(){const m=$('mehr');if(m.hidden)return;m.hidden=true;m.textContent='';if(vorher&&vorher.isConnected)vorher.focus({preventScroll:true});vorher=null}
+$('mehr').addEventListener('click',e=>{if(e.target===$('mehr'))fensterZu()});
+$('mehr').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();fensterZu()}else if(e.key==='Tab')e.preventDefault()}); // nur ein Knopf
+const langerTag=d=>d.toLocaleDateString(LG,{weekday:'long',day:'numeric',month:'long',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'});
+function zeitraum(von,bis,ganz){
+  if(ganz){const e=plus(bis,-1);return langerTag(von)+(e>von?' – '+langerTag(e):'')}
+  return langerTag(von)+', '+hhmm(von)+(+bis>+von?+tag0(von)===+tag0(bis)?'\u2060–\u2060'+hhmm(bis):' – '+langerTag(bis)+', '+hhmm(bis):'')+(zwoelf?'':TX.uhr);
+}
+const zeigeTermin=e=>fensterAuf((e.icon?e.icon+' ':'')+e.name,zeitraum(e.von,e.bis,e.ganz),e.location,e.leute,e.description);
+function zeigeWarnText(){const w=D.warnung;if(w)fensterAuf('⚠️ '+w.titel,zeitraum(w.von,w.bis,false),'',[],w.text)}
 function zeigeKalender(){
-  const box=$('tage');if($('kal').hidden)return;
+  const box=$('tage'),blatt=$('blatt');blatt.hidden=$('kal').hidden;if(blatt.hidden)return;
   const w=VW,heute=tag0(new Date()),jetzt=new Date(),kal=$('kal'),flach=w>=600&&VH<430,spalten=w<600?1:Math.max(3,Math.min(7,Math.floor(w/(flach?195:185)))),rolle=kal.scrollTop;
   kal.className=w<600?'schmal':flach?'flach':''; // schmal und Handy quer: der ganze Kalender scrollt
-  const reihen=spalten<5&&(flach||w>=600&&kal.clientHeight>400)?2:1,n=w<600?7:Math.min(8,spalten*reihen); // hochkant zwei Reihen
+  const reihen=spalten<5&&(flach||w>=600&&kal.clientHeight>400)?2:1,n=w<600?7:Math.min(8,spalten*reihen),ab=plus(heute,seite); // hochkant zwei Reihen
+  proSeite=n;
+  // Pfeile: am Handy hochkant unter den Tagen, sonst links und rechts am Rand
+  const platz=w<600?kal:kal.parentNode;if(blatt.parentNode!==platz)platz.appendChild(blatt);
+  blatt.className=w<600?'':'breit';blatt.style.top=w<600?'':kal.style.top;
+  $('vor').disabled=!seite;$('vor').setAttribute('aria-label',TX.zurueck);$('nach').setAttribute('aria-label',TX.weiter);
   box.style.gridTemplateColumns='repeat('+spalten+',minmax(0,1fr))';box.style.gridAutoRows=w<600||flach?'auto':'minmax(0,1fr)';
   box.textContent='';
   const an=(e,von,bis)=>e.von<bis&&(e.bis>von||(+e.bis===+e.von&&e.von>=von));
@@ -1839,19 +1921,20 @@ function zeigeKalender(){
   const mehr=e=>w>=600&&e.ganz&&e.bis>plus(e.von,1); // mehrtägig: durchgehender Balken
   for(let z=0;z<n;z+=spalten){
     // Balken einer Kalenderzeile auf Spuren verteilen
-    const spuren=[],anfang=plus(heute,z),schluss=plus(heute,z+spalten);
+    const spuren=[],anfang=plus(ab,z),schluss=plus(ab,z+spalten);
     termine.filter(e=>mehr(e)&&an(e,anfang,schluss)).sort((a,b)=>(a.von-b.von)||(b.bis-a.bis)).forEach(e=>{
       let k=0;while(spuren[k]&&spuren[k].some(x=>x.von<e.bis&&e.von<x.bis))k++;
       (spuren[k]=spuren[k]||[]).push(e);
     });
     for(let i=z;i<Math.min(n,z+spalten);i++){
-      const tag=plus(heute,i),next=plus(heute,i+1),k=el('section',i?'tag':'tag heute');
+      const tag=plus(ab,i),next=plus(ab,i+1),k=el('section',i+seite?'tag':'tag heute');
       // Kopf: links Wochentag und Datum, rechts das Wetter. Heute ist an der Farbe zu erkennen
-      const kopf=el('h2'),links=el('div'),breite=w<600?w:(w-24-10*(spalten-1))/spalten;
+      const kopf=el('h2'),links=el('div'),breite=w<600?w:(w-84-10*(spalten-1))/spalten;
       links.appendChild(el('strong','',tag.toLocaleDateString(LG,{weekday:'long'})));
       links.appendChild(el('span','',tag.toLocaleDateString(LG,{day:'numeric',month:breite<260?'short':'long'})));
       kopf.appendChild(links);if(D.tage[+tag])kopf.appendChild(el('b','',D.tage[+tag]));
       if(breite<240)kopf.className='eng'; // Wochentag über die ganze Breite, Wetter neben dem Datum
+      if(H&&!probe){tippbar(kopf,ganzerKalender);kopf.title=TX.kalender}
       k.appendChild(kopf);
       const da=termine.filter(e=>an(e,tag,next)).sort((a,b)=>(b.ganz-a.ganz)||(a.von-b.von)),kurz=da.filter(e=>!mehr(e));
       if(spuren.length){
@@ -1861,6 +1944,7 @@ function zeigeKalender(){
           const e=sp.find(x=>an(x,tag,next)),b=el('div');
           if(e){
             const start=e.von>=tag,ende=e.bis<=next,f=farbeVon(e.leute[0]),hell=[1,3,5].reduce((q,p,m)=>q+parseInt(f.substr(p,2),16)*[.3,.59,.11][m],0)>135;
+            tippbar(b,()=>zeigeTermin(e));b.setAttribute('aria-label',e.name);
             b.className='an'+(start?' start':'')+(ende?' ende':'');b.style.background=f;b.style.color=hell?'#101828':'#fff';
             if(i===z&&!start)b.style.paddingLeft='12px';
             if(!ende&&i===Math.min(n,z+spalten)-1)b.style.marginRight='0';
@@ -1875,9 +1959,9 @@ function zeigeKalender(){
         const li=el('li',e.ganz?'':e.bis<jetzt?'vorbei':e.von<=jetzt?'jetzt':''),t=el('span','was');
         t.appendChild(el('strong','',(e.icon?e.icon+' ':'')+e.name));
         if(!e.ganz)t.appendChild(el('small','',(li.className==='jetzt'?TX.jetzt+', ':'')+(e.von<tag?TX.bis+' '+hhmm(e.bis):hhmm(e.von)+(+e.bis>+e.von&&e.bis<=next?'–'+hhmm(e.bis):''))));
-        li.appendChild(t);li.appendChild(punkte(e));liste.appendChild(li);
+        tippbar(li,()=>zeigeTermin(e));li.appendChild(t);li.appendChild(punkte(e));liste.appendChild(li);
       });
-      if(!da.length)liste.appendChild(el('li','frei',geladen?TX.nichts:TX.leer));
+      if(!da.length)liste.appendChild(el('li','frei',geladen&&(probe||next<=plus(heute,bisTag))?TX.nichts:TX.leer));
       k.appendChild(liste);box.appendChild(k);
     }
   }
@@ -1920,7 +2004,7 @@ function leseRegen(h){
 }
 const TEMPO={'m/s':3.6,mph:1.609,kn:1.852,'ft/s':1.097};
 function leseWind(h){
-  const id=C.wind_entity||(D.wetter&&C.weather_entity&&h.states[C.weather_entity].attributes.wind_speed!=null?C.weather_entity:''),s=h.states[id],v=s?messwert(h,id):null;
+  const id=C.wind_entity||(D.wetter&&C.weather_entity&&h.states[C.weather_entity].attributes.wind_speed!=null?C.weather_entity:''),s=h.states[id],v=s?messwert(h,id):null;D.windQuelle=id;
   return v==null?null:v*(TEMPO[/^weather\./.test(id)?s.attributes.wind_speed_unit:einheit(s)]||1);
 }
 function leseSonne(h){
@@ -1944,7 +2028,7 @@ function tageBis(s){ // versteht „in 3 days“, „morgen“, Zahlen und Datum
 }
 function setzeTonnen(l){ // l: [{name,color,tage}]. Nur die nächste Abholung, ab fünf Tage vorher bis mittags am Abholtag
   const h=new Date().getHours(),da=l.filter(t=>t.tage>0&&t.tage<=5||t.tage===0&&h<12),n=da.length?Math.min.apply(0,da.map(t=>t.tage)):0,jetzt=da.filter(t=>t.tage===n);
-  D.tonnen=jetzt.map(t=>{const f=TONNENFARBE[t.color]||TONNENFARBE.black;return {farbe:f[0],deckel:f[1]}});
+  D.tonnen=jetzt.map(t=>{const f=TONNENFARBE[t.color]||TONNENFARBE.black;return {farbe:f[0],deckel:f[1],id:t.id}});
   D.tonnenTage=jetzt.length?n:-1;
   D.tonnenText=jetzt.length?(n===0?TX.heute:n===1?TX.morgen:TX.inTagen(n))+': '+jetzt.map(t=>t.name).join(' + '):'';
 }
@@ -1955,21 +2039,21 @@ let muell=[],muellLauf=0; // Termine [{name,tag}]
 function ladeMuell(h){
   const l=[].concat(C.bin_calendars||[]).filter(Boolean),lauf=++muellLauf;if(!l.length){muell=[];return}
   const von=heuteAb(),q='?start='+encodeURIComponent(von.toISOString())+'&end='+encodeURIComponent(plus(von,15).toISOString());
-  Promise.all(l.map(id=>h.callApi('GET','calendars/'+id+q).then(x=>x.map(e=>({name:String(e.summary||''),tag:tag0(zeit(e.start.dateTime||e.start.date||e.start))})),()=>null))).then(x=>{
+  Promise.all(l.map(id=>h.callApi('GET','calendars/'+id+q).then(x=>x.map(e=>({name:String(e.summary||''),tag:tag0(zeit(e.start.dateTime||e.start.date||e.start)),id})),()=>null))).then(x=>{
     if(lauf!==muellLauf||x.every(z=>!z))return; // nicht erreichbar: letzten Stand behalten
     muell=[].concat.apply([],x.filter(Boolean));leseWerte();
   });
 }
 function leseTonnen(h){
   const heute=heuteAb(),ab=new Date().getHours()<12?0:1,l=[]; // ab mittags zählt die nächste Abholung
-  const naechste=passt=>muell.filter(e=>passt(e.name)).map(e=>Math.round((e.tag-heute)/86400000)).filter(n=>n>=ab).sort((a,b)=>a-b)[0];
+  const naechste=passt=>muell.filter(e=>passt(e.name)).map(e=>({tage:Math.round((e.tag-heute)/86400000),id:e.id})).filter(e=>e.tage>=ab).sort((a,b)=>a.tage-b.tage)[0];
   const eigene=(C.bins||[]).filter(b=>b&&(b.entity||b.keyword||b.name));
   eigene.forEach(b=>{
-    if(b.entity){if(h.states[b.entity])l.push({name:b.name||nameVon(h,b.entity),color:b.color,tage:tageBis(h.states[b.entity])});return}
+    if(b.entity){if(h.states[b.entity])l.push({name:b.name||nameVon(h,b.entity),color:b.color,tage:tageBis(h.states[b.entity]),id:b.entity});return}
     const w=String(b.keyword||b.name).toLowerCase().split(',').map(x=>x.trim()).filter(Boolean),n=naechste(t=>w.some(x=>t.toLowerCase().indexOf(x)>=0));
-    if(n!=null)l.push({name:b.name||b.keyword,color:b.color,tage:n});
+    if(n)l.push({name:b.name||b.keyword,color:b.color,...n});
   });
-  if(!eigene.length)MUELL.forEach(m=>{const n=naechste(t=>m[0].test(t));if(n!=null)l.push({name:TX.tonnen[m[2]],color:m[1],tage:n})});
+  if(!eigene.length)MUELL.forEach(m=>{const n=naechste(t=>m[0].test(t));if(n)l.push({name:TX.tonnen[m[2]],color:m[1],...n})});
   return l;
 }
 // Wetterwarnungen: Sensoren der Integrationen DWD und Meteoalarm, auf Wunsch der DWD online über Bright Sky
@@ -1980,7 +2064,7 @@ function ladeWarnungen(h){
   netzZeit=Date.now();
   fetch('https://api.brightsky.dev/alerts?lat='+h.config.latitude.toFixed(2)+'&lon='+h.config.longitude.toFixed(2)).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
     netz=(j.alerts||[]).filter(a=>a.status!=='test'&&a.response_type!=='allclear')
-      .map(a=>({name:(deutsch?a.event_de||a.headline_de:a.event_en||a.headline_en)||'',stufe:STUFE[a.severity]||1,von:new Date(a.onset||a.effective),bis:a.expires?new Date(a.expires):plus(new Date(),1)}));
+      .map(a=>({name:(deutsch?a.event_de||a.headline_de:a.event_en||a.headline_en)||'',stufe:STUFE[a.severity]||1,von:new Date(a.onset||a.effective),bis:a.expires?new Date(a.expires):plus(new Date(),1),text:(deutsch?[a.description_de,a.instruction_de]:[a.description_en,a.instruction_en]).filter(Boolean).join('\n\n')}));
     leseWerte();
   }).catch(()=>{});
 }
@@ -1989,8 +2073,8 @@ function leseWarnung(h){
   [].concat(C.warning_entities||[]).forEach(id=>{
     const s=h.states[id];if(!s||UNKLAR.indexOf(s.state)>=0)return;
     const a=s.attributes;
-    for(let i=1;i<=(a.warning_count||0);i++)if(a['warning_'+i+'_name'])alle.push({name:a['warning_'+i+'_name'],stufe:+a['warning_'+i+'_level']||1,von:new Date(a['warning_'+i+'_start']),bis:new Date(a['warning_'+i+'_end'])});
-    if(a.warning_count==null&&s.state==='on')alle.push({name:a.event||a.headline||a.friendly_name||id,stufe:Math.max(1,(parseInt(a.awareness_level)||2)-1),von:new Date(a.onset||a.effective||s.last_changed),bis:a.expires?new Date(a.expires):plus(new Date(),1)});
+    for(let i=1;i<=(a.warning_count||0);i++)if(a['warning_'+i+'_name'])alle.push({name:a['warning_'+i+'_name'],stufe:+a['warning_'+i+'_level']||1,von:new Date(a['warning_'+i+'_start']),bis:new Date(a['warning_'+i+'_end']),id});
+    if(a.warning_count==null&&s.state==='on')alle.push({name:a.event||a.headline||a.friendly_name||id,stufe:Math.max(1,(parseInt(a.awareness_level)||2)-1),von:new Date(a.onset||a.effective||s.last_changed),bis:a.expires?new Date(a.expires):plus(new Date(),1),id});
   });
   if(C.dwd_online){ladeWarnungen(h);alle.push.apply(alle,netz)}
   zeigeWarnung(alle);
@@ -2000,7 +2084,7 @@ function zeigeWarnung(alle){
   alle=alle.filter(w=>{const k=w.name.toLowerCase()+ +w.von;if(!(w.bis>now)||gesehen[k])return false;gesehen[k]=1;return true}).sort((a,b)=>(b.stufe-a.stufe)||(a.von-b.von));
   const w=alle[0];if(!w){D.warnung=null;return}
   const heute=tag0(now),tag=d=>+tag0(d)===+heute?'':d.toLocaleDateString(LG,{weekday:'short'}).replace('.','')+' ';
-  D.warnung={stufe:w.stufe,titel:w.name.toLowerCase().replace(/(^|[\s-])([a-zäöü])/g,(m,a,b)=>a+b.toUpperCase()),
+  D.warnung={stufe:w.stufe,id:w.id,von:w.von,bis:w.bis,text:w.text,titel:w.name.toLowerCase().replace(/(^|[\s-])([a-zäöü])/g,(m,a,b)=>a+b.toUpperCase()),
     wann:(w.von<=now?TX.bis+' '+tag(w.bis)+hhmm(w.bis):+tag0(w.von)===+tag0(w.bis)?tag(w.von)+hhmm(w.von)+'–'+hhmm(w.bis):TX.ab+' '+tag(w.von)+hhmm(w.von))+(alle.length>1?' (+'+(alle.length-1)+')':'')};
 }
 // ---------- Vorhersage für die Kalenderköpfe ----------
@@ -2052,8 +2136,8 @@ function tafel(o){ // allgemeines Schild: Symbol, Wert groß, Name klein
 const API={get g(){return g},get calm(){return calm},label:(...a)=>label(...a),redraw(){dirty=true},hhmm,tag0,plus,two,INK,GRAU};
 function leseTafeln(h){
   const l=[];
-  PLUGINS().forEach(p=>{if(p.boards)(p.boards(h,API)||[]).forEach(b=>l.push([b.height,b.color,b.draw]))});
-  (C.signs||[]).forEach(s=>{if(s&&h.states[s.entity]&&!versteckt(h,s))l.push([25,s.color||'#59c8ff',tafel({icon:s.icon,gross:zustand(h,s.entity),klein:s.name||nameVon(h,s.entity)})])});
+  PLUGINS().forEach(p=>{if(p.boards)(p.boards(h,API)||[]).forEach(b=>l.push([b.height,b.color,b.draw,b.entity]))});
+  (C.signs||[]).forEach(s=>{if(s&&h.states[s.entity]&&!versteckt(h,s))l.push([25,s.color||'#59c8ff',tafel({icon:s.icon,gross:zustand(h,s.entity),klein:s.name||nameVon(h,s.entity)}),s.entity])});
   D.tafeln=l.slice(0,MEHR);
 }
 function leseWerte(){
@@ -2076,25 +2160,25 @@ function ladeKalender(){
   const h=H;if(!h||probe)return;
   ladeVorhersage(h);ladeMuell(h);
   const l=(C.calendars||[]).filter(k=>k&&k.entity),lauf=++kalLauf;if(!l.length){termine=[];return}
-  const von=heuteAb(),q='?start='+encodeURIComponent(von.toISOString())+'&end='+encodeURIComponent(plus(von,8).toISOString());let fehler=0;
+  const von=heuteAb(),tage=weit,q='?start='+encodeURIComponent(von.toISOString())+'&end='+encodeURIComponent(plus(von,tage).toISOString());let fehler=0;
   Promise.all(l.map(k=>h.callApi('GET','calendars/'+k.entity+q).then(x=>x.map(e=>termin(e,{entity:k.entity,name:k.name||nameVon(h,k.entity)}))).catch(()=>{fehler++;return []}))).then(x=>{
     if(lauf!==kalLauf)return;
     if(fehler===l.length){kalInfo=TX.kalWeg;zeigeKalender();return}
     const da={};termine=[].concat.apply([],x).filter(e=>{ // derselbe Termin aus zwei Kalendern erscheint einmal, mit beiden Namen
       if(e.hide)return false;
-      const k=e.name+'|'+ +e.von+'|'+ +e.bis,d=da[k];if(d){e.leute.forEach(n=>{if(d.leute.indexOf(n)<0)d.leute.push(n)});return false}
+      const k=e.name+'|'+ +e.von+'|'+ +e.bis,d=da[k];if(d){e.leute.forEach(n=>{if(d.leute.indexOf(n)<0)d.leute.push(n)});['location','description'].forEach(n=>{if(!d[n])d[n]=e[n]});return false}
       da[k]=e;return true});
-    geladen=true;kalInfo=fehler?TX.kalTeil:'';zeigeKalender();
+    geladen=true;bisTag=tage;kalInfo=fehler?TX.kalTeil:'';zeigeKalender();
   });
 }
 // ---------- Beispielwerte für Vorschau und demo: true ----------
 function beispiel(){
   const h=heuteAb();
-  D.wetter={lage:'partlycloudy',temp:'12 °C',name:TX.lagen.partlycloudy,grad:12};D.regen={stand:.42,heute:8.4};D.windkmh=22;D.sonne=3.4;D.temp={jetzt:12,min:6,max:14};D.schild=null;
+  D.wetter={lage:'partlycloudy',temp:'12 °C',name:TX.lagen.partlycloudy,grad:12};D.regen={stand:.42,heute:8.4};D.windkmh=22;D.sonne=3.4;D.temp={jetzt:12,min:6,max:14};D.schild=null;D.windQuelle=null;
   D.tafeln=[[25,'#3ddc6b',tafel({icon:'🔋',gross:'78 %',klein:TX.akku})],[25,'#59c8ff',tafel({icon:'🏠',gross:'21,5 °C'.replace(',',deutsch?',':'.'),klein:TX.wohnen})]];D.warnung=null;
   setzeTonnen([{name:TX.papier,color:'blue',tage:2}]);
   setzeVorhersage(['partlycloudy','sunny','cloudy','rainy','sunny','fog','cloudy','rainy'].map((c,k)=>({datetime:plus(h,k),condition:c,temperature:14-k,templow:6-k})));
-  const T=(d,a,b,s,wer)=>({name:s,icon:(ICONS.find(r=>r[0].test(s))||[])[1]||'',leute:[wer],von:new Date(+plus(h,d)+a*36e5),bis:new Date(+plus(h,d)+b*36e5),ganz:b-a>=24});
+  const T=(d,a,b,s,wer,location,description)=>({name:s,location,description,icon:(ICONS.find(r=>r[0].test(s))||[])[1]||'',leute:[wer],von:new Date(+plus(h,d)+a*36e5),bis:new Date(+plus(h,d)+b*36e5),ganz:b-a>=24});
   FARBEN={Anna:'#ff6c92',Ben:'#1e88e5',Mia:'#8bc34a'};
   termine=TX.beispiele.map(b=>T.apply(0,b));geladen=true;kalInfo=TX.demo;
   if(!C.banner_text&&!E.banner.text){const d=plus(h,12);E.banner={text:TX.urlaub,datum:d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())}}
@@ -2169,7 +2253,7 @@ return {
   },
   resize(w,h){if(w<2||h<2||w===VW&&h===VH)return;VW=w;VH=h;size();zeigeKalender()},
   start(){if(laeuft)return;laeuft=true;last=0;lastSec=-1;dirty=true;bild=requestAnimationFrame(loop);uhr=setInterval(oft,5000);takt=setInterval(zeigeKalender,60000);if(H&&!probe){kalTakt=0;oft()}else plugins=PLUGINS().length},
-  stop(){laeuft=false;cancelAnimationFrame(bild);clearInterval(uhr);clearInterval(takt)},
+  stop(){laeuft=false;clearTimeout(ruhig);heim();cancelAnimationFrame(bild);clearInterval(uhr);clearInterval(takt)},
   show(kind,sky){if(!EVENTS[ARTEN[kind]||kind])return;if(sky){mode=sky;skyKey=''}force={kind:ARTEN[kind]||kind,at:Date.now(),sky:!!sky};schar.spatzen=schar.tauben=null},
   minute:vorfuehrung.minute,
   showcase:vorfuehrung,

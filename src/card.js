@@ -9,7 +9,7 @@ class HardHatClock extends HTMLElement{
   constructor(){
     super();
     const root=this.attachShadow({mode:'open'});
-    root.innerHTML='<style>'+CSS+'</style><ha-card><canvas id="c" role="img" aria-label="Hard Hat Clock"></canvas><div id="kal" hidden><div id="tage"></div><p id="info" hidden></p></div></ha-card>';
+    root.innerHTML='<style>'+CSS+'</style><ha-card><canvas id="c" role="img" aria-label="Hard Hat Clock"></canvas><div id="kal" hidden><div id="tage"></div><p id="info" hidden></p></div><div id="blatt" hidden><button id="vor" type="button">‹</button><button id="nach" type="button">›</button></div><div id="mehr" hidden></div></ha-card>';
     this._scene=createScene(root);
     this._showcase=createShowcase(root,this._scene);root.querySelector('ha-card').appendChild(this._showcase.bar);
     this._measure=()=>this._layout();

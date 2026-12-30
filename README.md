@@ -1,6 +1,6 @@
 <img src="https://raw.githubusercontent.com/Krispito23/hard-hat-clock/main/docs/logo.png" alt="Hard Hat Clock logo" width="110" align="right">
 
-# Hard Hat Clock
+# Hard Hat Clock for Home Assistant
 
 🇩🇪 [Deutsche Anleitung](#deutsch)
 
@@ -137,6 +137,13 @@ banner_date: "2027-07-10"
 | `demo` | `true` always shows example data | |
 | `showcase` | `true` shows buttons for trying things out, see below | `false` |
 
+### Tapping
+
+- **Signs, neon sign, rain barrel, solar panel, thermometer, wind sock and bins** open the Home Assistant dialog of their entity, with value and history. A weather warning fetched online shows its text.
+- **Events** open a small window with time, place and description.
+- **The header of a day** opens the calendar of Home Assistant.
+- **The arrows** next to the calendar, on a phone below it, show the following days. After a minute without a tap, today is back.
+
 ### Showcase mode
 
 Switch on `showcase` (in the editor under *Appearance*) to get a bar of buttons in the card: build the next minute, the big rebuild from 19:59 to 20:00, any surprise, the pictures in the tower, the part in the middle, the sky in the morning, by day, in the evening or at night, and a whole day as a time lapse. Your own values stay as they are. The bar folds up into a small 🎬 button, and the clock returns to the real time by itself.
@@ -181,12 +188,12 @@ A second script can add its own signs or change calendar entries, without touchi
 window.hardHatClockPlugins = window.hardHatClockPlugins || [];
 window.hardHatClockPlugins.push({
   colors: {Anna: '#ff6c92'},               // colors for people
-  event(entry, raw, calendar) {            // change name, icon, leute (people) or set hide
+  event(entry, raw, calendar) {            // change name, icon, leute (people), location, description or set hide
     if (/dentist/i.test(entry.name)) entry.leute = ['Anna'];
   },
-  boards(hass, api) {                      // extra signs, 94 units wide
+  boards(hass, api) {                      // extra signs, 94 units wide. A tap opens entity
     const s = hass.states['sensor.door'];
-    return s ? [{height: 25, color: '#ff9800', draw: (x, y, u) => api.label(s.state, x + 10 * u, y + 16 * u, 11 * u, api.INK, 'left', 800, 70 * u)}] : [];
+    return s ? [{height: 25, color: '#ff9800', entity: 'sensor.door', draw: (x, y, u) => api.label(s.state, x + 10 * u, y + 16 * u, 11 * u, api.INK, 'left', 800, 70 * u)}] : [];
   }
 });
 ```
@@ -233,6 +240,13 @@ Bei einem Update ersetzt du die Datei und erhöhst die Zahl auf `?v=2`, damit di
 Solange nichts ausgewählt ist, zeigt die Karte Beispieldaten. Du kannst dich also erst einmal umsehen.
 
 **Für ein Tablet an der Wand** kann die Karte den ganzen Bildschirm füllen: Füge beim Bearbeiten des Dashboards eine neue Ansicht mit dem Layout *Panel (einzelne Karte)* hinzu und setze die Karte dort ein.
+
+### Antippen
+
+- **Schilder, Leuchtschild, Regentonne, Solarpanel, Thermometer, Windsack und Mülltonnen** öffnen das Fenster von Home Assistant mit Wert und Verlauf. Eine online geholte Wetterwarnung zeigt ihren Text.
+- **Termine** öffnen ein kleines Fenster mit Uhrzeit, Ort und Beschreibung.
+- **Der Kopf eines Tages** öffnet den Kalender von Home Assistant.
+- **Die Pfeile** neben dem Kalender, am Handy darunter, zeigen die nächsten Tage. Nach einer Minute ohne Tippen steht wieder heute da.
 
 ### Wenn etwas nicht klappt
 
