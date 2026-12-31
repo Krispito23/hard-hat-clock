@@ -42,9 +42,12 @@ canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block;borde
 .karte .leute span{display:inline-block;margin-right:14px}.karte .leute i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
 .karte .zu{position:absolute;top:8px;right:8px;width:44px;height:44px;font:inherit;color:#f3f6fb;background:none;border:0;border-radius:50%;cursor:pointer}
 #demo{position:absolute;top:8px;left:8px;right:8px;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;font:16px/1.2 "Trebuchet MS","Avenir Next",system-ui,sans-serif;pointer-events:none}
-#demo button,#demo select{pointer-events:auto;margin:3px;height:40px;padding:0 12px;font:inherit;color:#f3f6fb;background:rgba(9,18,38,.88);border:1px solid rgba(255,255,255,.28);border-radius:20px;cursor:pointer;max-width:100%}
-#demo select{max-width:210px}#demo option{background:#101828;color:#f3f6fb}
-#demo button:active{background:#ffd23f;color:#101828}
+#demo button{pointer-events:auto;margin:3px;height:40px;padding:0 12px;font:inherit;color:#f3f6fb;background:rgba(9,18,38,.88);border:1px solid rgba(255,255,255,.28);border-radius:20px;cursor:pointer;max-width:100%}
+#demo .wahl{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);width:100%;max-width:680px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px;padding:8px;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(9,18,38,.96);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#demo .wahl button{margin:0;min-height:42px;height:auto;padding:6px 10px;text-align:left;overflow-wrap:anywhere;background:none;border:0;border-radius:10px}#demo .wahl [aria-selected=true]{background:#ffd23f;color:#101828}
+@media(max-width:480px){#demo .wahl{grid-template-columns:1fr 1fr;font-size:15px}}
+@media(hover:hover){#demo .wahl button:hover{background:rgba(255,255,255,.12)}#demo .wahl [aria-selected=true]:hover{background:#ffd23f}}
+#demo button:active,#demo .wahl button:active{background:#ffd23f;color:#101828}
 #demo .auf,#demo.zu *{display:none}#demo.zu{justify-content:flex-end}#demo.zu .auf{display:block;width:44px;padding:0;opacity:.6}
 [hidden]{display:none!important}
 `;
