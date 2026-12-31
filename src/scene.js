@@ -163,7 +163,8 @@ function pose(plan,j,t){
 const cv=$('c'),screen=cv.getContext('2d'),back2=document.createElement('canvas'),bctx=back2.getContext('2d'),vorn=document.createElement('canvas'),vctx=vorn.getContext('2d'); // back2: Himmel, vorn: Stadt, Kran und Hochhaus
 let g=screen;
 const INK='#080810',STEEL='#738284',BLUE='#2f7ea3',YEL='#ffe029',ORA='#ff7500',WHI='#e6e6e6';
-const calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sparsam=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let calm=sparsam,still=false; // still: Betriebsart „Minimal plus“, dann bewegt sich gar nichts, siehe einstellen()
 let DPR=1,skyKey='',W=0,HP=0,S=1,ox=0,oy=0,x0=0,y0=0,extra=0,dirty=true;
 function size(){
   const r=DPR=Math.min(window.devicePixelRatio||1,VW>700?1.5:2);
@@ -317,7 +318,7 @@ function crane(x,y,c,lamp){
   box(sx-3.8,y+.6,7.6,3.6,pal.rand);box(sx-3,y+2,6,1.8,'#fff3c4');
 }
 function scenery(){
-  const ms=skyTime(),now=Date.now(),key=lapse?Math.floor(now/60):mode+'/'+Math.floor((now+7500)/15000)+'/'+(active('fahrrad')>=0);
+  const ms=skyTime(),now=Date.now(),zug=still?0:now,key=lapse?Math.floor(now/60):mode+'/'+Math.floor((now+7500)/15000)+'/'+(active('fahrrad')>=0);
   if(key===skyKey)return;
   skyKey=key;
   // Sehr langsames Wandern schützt das Display vor Einbrennen
@@ -332,7 +333,7 @@ function scenery(){
   box(l,225,r-l,bot-225,blend(c.low,c.far,.6));
   if(pal.star>0)for(let i=0;i<150;i++){
     const x=mix(l,r,hash(i*3+1)),y=mix(top,190,Math.pow(hash(i*3+2),1.3)),z=hash(i*3+3);
-    const tw=hash(i*7+Math.floor(now/15000))<.15?.4:1;
+    const tw=hash(i*7+Math.floor(zug/15000))<.15?.4:1;
     g.globalAlpha=pal.star*tw*(.35+.6*z);
     box(x,y,z>.9?1.5:.9,z>.9?1.5:.9,'#fff');
     if(z>.96){box(x-1.5,y+.4,4.5,.6,'#fff');box(x+.4,y-1.5,.6,4.5,'#fff')}
@@ -340,7 +341,7 @@ function scenery(){
   g.globalAlpha=1;
   const span=r-l+80,viele=8+Math.round(dicht*22);
   for(let i=0;i<viele;i++){
-    const w=26+hash(i+50)*26,x=l-60+(i/viele*span+hash(i+70)*20+now/15000*(.6+hash(i+60)*.6))%span;
+    const w=26+hash(i+50)*26,x=l-60+(i/viele*span+hash(i+70)*20+zug/15000*(.6+hash(i+60)*.6))%span;
     const y=mix(top+10,tall?-8:60,hash(i+90));
     box(x,y,w,2.5,pal.cloud);box(x+w*.3,y+2.5,w*.5,1.5,pal.cloud);
     if(pal.puff>.05){
@@ -390,7 +391,7 @@ function scenery(){
 
 // ---------- Tafeln: Schilder, Warnung. Dazu Wetter auf dem Hochhaus und Mülltonnen ----------
 // D enthält die Anzeigewerte. In Home Assistant kommen sie von dort, sonst sind es Beispiele.
-const D={schnee:false,wetter:null,warnung:null,regen:null,sonne:null,windkmh:null,temp:null,schild:null,tafeln:[],tonnen:[],tonnenTage:-1,tonnenText:'',tage:{}};
+const D={schnee:false,wetter:null,warnung:null,ampel:null,regen:null,sonne:null,windkmh:null,temp:null,schild:null,tafeln:[],tonnen:[],tonnenTage:-1,tonnenText:'',tage:{}};
 const FONT='"Trebuchet MS","Avenir Next",system-ui,sans-serif';
 const GREY='#8fa0b3';
 const wide=()=>extra>=68&&!isTall();
@@ -504,7 +505,7 @@ function boards(T){
     }
     g.globalAlpha=1;
   }
-  tonnenLinks=999;tonneX=null;
+  const alt=tonnenRechts;tonnenLinks=999;tonnenRechts=-999;tonneX=null;
   if(D.tonnen.length){
     const n=D.tonnen.length,rand=!big&&turm(),x0=tonnenAb(),u=unit(),platz=big?1e9:(80+extra)*S-6*DPR;
     D.tonnen.forEach((b,i)=>{bin(x0+i*22,b.farbe,b.deckel);zielE(b.id,x0+i*22-1,197,21,27)});
@@ -512,10 +513,11 @@ function boards(T){
     if(!big&&n>2&&g.measureText(zz[1]).width*.75>platz-4*u)zz[1]=n+(deutsch?' Tonnen':' bins'); // zu lang fürs Handy
     const w=Math.min(platz,Math.max.apply(0,zz.map(q=>g.measureText(q).width))+8*u),mid=Math.max(big||rand?w/2+4*DPR:ox+239*S+w/2,Math.min(W-w/2-4*DPR,ox+(x0+n*11-2)*S)),Y=oy+192*S-(ho+2)*u;
     g.fillStyle=INK;g.fillRect(mid-w/2-u,Y-u,w+2*u,(ho+2)*u);g.fillStyle='#ffd23f';g.fillRect(mid-w/2,Y,w,ho*u);
-    zz.forEach((q,i)=>label(q,mid,Y+(8.4+i*9.4)*u,f,INK,'center',700,w-4*u));ziel(D.tonnen[0].id,mid-w/2,Y,w,ho*u);tonnenLinks=(mid-w/2-ox)/S;tonneX=x0;
+    zz.forEach((q,i)=>label(q,mid,Y+(8.4+i*9.4)*u,f,INK,'center',700,w-4*u));ziel(D.tonnen[0].id,mid-w/2,Y,w,ho*u);tonnenLinks=(mid-w/2-ox)/S;tonnenRechts=(mid+w/2-ox)/S;tonneX=x0;
   }
+  if(abs(alt-tonnenRechts)>1)dirty=true; // Erweiterungen richten sich danach
 }
-let tonnenLinks=999,tonneX=null;
+let tonnenLinks=999,tonnenRechts=-999,tonneX=null;
 const kurz=(q,eng)=>/ \+ /.test(q)?(eng?q.replace(/restmüll/ig,'Rest'):q).replace(/ ?tonne| bin\b/ig,''):q; // mehrere Tonnen teilen sich eine Zeile
 const tonnenAb=()=>{const n=D.tonnen.length;return wide()?322+extra*.36-n*11:turm()?Math.min(318+extra*.5-n*11,316+extra-n*22):n>2?312-n*22:284-n*22}; // linke Kante der ersten Tonne
 const GRAU='#3b4654',WARN={1:'#ffd23f',2:'#ff9a2e',3:'#ff4b3a',4:'#b04be0'};
@@ -583,7 +585,7 @@ const DEEP=262; // Haken unter der Plattform, dort wird die Last gewechselt
 function hoist(job,t,T,teil){
   if(seil)return; // die Abrissbirne hängt am Seil
   const w=wechsel,mauerZeit=!calm&&(w?w.p<23700?w.alt:w.neu:teil)==='mauer';
-  const jib=craneY(),home=mauerZeit?GX:(wide()?82:134)+(wide()?34:5)*Math.sin(Date.now()/240000),rest=jib+11;
+  const jib=craneY(),home=mauerZeit?GX:(wide()?82:134)+(still?0:(wide()?34:5)*Math.sin(Date.now()/240000)),rest=jib+11;
   let x=home,y=rest,load='crate',lock=0;
   if(w&&w.p>=9000&&w.p<17000){ // nimmt das alte Teil an den Haken und setzt es auf der Plattform ab
     x=mix(home,GX,ramp(w.p,9000,10200)-ramp(w.p,16000,17000));
@@ -653,7 +655,7 @@ function haube(cx,y,w,h){ // gewölbter Regenschirm mit Zacken am Rand
 }
 function polier(T,busy){
   const abend=tvLage();if(abend)return abend[0]==='ab'&&abend[1]>=14200?tragtWeg(abend[1]):fernsehabend(T,abend);
-  const ms=((T%60000)+60000)%60000,act=Math.floor(T/20000)%3;
+  const ms=still?0:((T%60000)+60000)%60000,act=still?0:Math.floor(T/20000)%3;
   schirm=null;
   const worker=p=>{ // bei Regen hält er in der linken Hand einen Schirm über sich
     if(!nass()||p.jubel)return figur(p);
@@ -690,7 +692,7 @@ function polier(T,busy){
     w.hands=[[2,-13],[7,-14+(Math.floor(ms/500)%5===0?1:0)]];worker(w);
     box(17,206,4,6,INK);box(17.7,206.8,2.6,4.2,Math.floor(ms/2500)%2?'#8fe3ff':'#b8ffcf');
   }else{
-    w.dir=Math.floor(ms/5000)%2?1:-1;worker(w);
+    w.dir=still||Math.floor(ms/5000)%2?1:-1;worker(w);
   }
 }
 
@@ -760,10 +762,6 @@ function tvLage(){ // [was, Zeit in ms] oder leer
 function fernseher(x,hoch,was,t){ // x: Mitte, hoch: so hoch wird er getragen
   versetzt(x-TVX,-hoch,()=>gruppe(.74,TVX,224,TVX,224,()=>{
     const X=TVX;
-    if(was&&!D.schnee&&!festlich()){ // Kabeltrommel, wenn daneben Platz ist
-      box(X+10,221.4,4,2.6,INK);box(X+13,222.4,8,2,INK);box(X+10,221.8,3.6,1.3,'#ff7a2e');box(X+13,222.6,7,1.2,'#ff7a2e');
-      disc(X+25,217.6,6.6,INK);disc(X+25,217.6,5.6,'#ff8a2e');disc(X+25,217.6,3.3,'#7a3517');disc(X+25,217.6,1.5,'#d8dfe6');box(X+18.6,223,13,1.4,INK);
-    }
     box(X-10,211,22,13.4,INK);for(let i=0;i<3;i++)box(X-9.2,212+i*4.1,20.4,3.3,i%2?'#b98449':'#c99455');box(X-8.6,212,1.8,11.6,'#8d5f30');box(X+8.8,212,1.8,11.6,'#8d5f30');
     for(let i=0;i<5;i++){box(X-1.9-i*1.3,188.6-i*2,2.6,3.4,INK);box(X+.9+i*1.5,188.6-i*1.7,2.8,3.2,INK)}for(let i=0;i<5;i++){box(X-1.2-i*1.3,189.2-i*2,1.3,2.4,ALU);box(X+1.6+i*1.5,189.2-i*1.7,1.5,2.2,ALU)}disc(X-6,181,1.1,'#ff5a4a');disc(X+9,183,1.1,'#ff5a4a');
     box(X-13.6,191,28.4,20.4,INK);box(X-12.8,191.8,26.8,18.8,'#8a5630');box(X-12.8,191.8,26.8,1.4,'#b0764a');
@@ -800,7 +798,7 @@ function tragtWeg(p){ // morgens zum Schluss: der Fernseher, dann steht der Poli
 function fernsehabend(T,lage){
   const [art,p]=lage,t=calm?0:Date.now();schirm=null;
   if(art==='auf'||art==='ab')return umzug(art==='auf',p);
-  const zu=art==='schlaeft',jubel=rockets(T)===420,sender=['western','fussball'][Math.floor(Date.now()/20000)%2],was=zu&&!jubel||!calm&&t%20000<350?'rauschen':sender;
+  const zu=art==='schlaeft',jubel=rockets(T)===420,sender=['western','fussball'][still?0:Math.floor(Date.now()/20000)%2],was=zu&&!jubel||!calm&&t%20000<350?'rauschen':sender;
   const f=calm||t%6400>2600?0:ramp(t%6400,0,500)-ramp(t%6400,1700,2300);
   // Schein des Fernsehers: hinter allem groß und bläulich, auf dem Polier schwach
   const fl=calm?1:.82+.18*Math.sin(t/130)*Math.sin(t/47),c=was==='western'?'255,190,130':was==='fussball'?'150,235,200':'170,205,255';
@@ -814,6 +812,45 @@ function fernsehabend(T,lage){
   schein(TVX-24,209,26,.4,c);
   if(nass()){haube(31,176,37,14);schirm={l:-6,r:68,y:177}}
   if(zu&&!jubel)schnarcht(13,nass()?172:194);
+}
+
+// ---------- Rohbau im Hintergrund: jeden Monat ein Stockwerk, im Dezember Richtfest, am 1. Januar von vorn ----------
+const HOLZ='#c99455';
+const abends=(a,b)=>{const c=x=>[1,3,5].map(i=>parseInt(x.substr(i,2),16));return blend(c(a),c(b),Math.min(1,pal.win))}; // Farbe am Tag und bei Nacht
+function rohbau(T){
+  if(C.building===false||schmal())return; // Hochformat: kein Platz
+  const n=new Date(lapse||mode?skyTime():T).getMonth()+1,richt=n===12,HOCH=7,big=wide(),w=big?68:62,x=big?314+extra/2-34:112,top=224-n*HOCH;
+  const beton=abends('#b9c0c6','#5b6678'),stuetze=abends('#8f98a1','#465062'),innen=abends('#5f7488','#1b2438'),wandF=abends('#d9b48f','#7b5a4c'),eisen=abends('#a85a32','#7a4a34'),glas=abends('#a9d8f0','#26324a'),licht=abends('#a9d8f0','#ffd27a'),holz=abends(HOLZ,'#8a6844'),rohr=abends(GREY,'#5d6a7c');
+  g.save();if(!big)g.globalAlpha=.62; // steht dort hinter den Ziffern
+  for(let k=0;k<n;k++){
+    const y=224-(k+1)*HOCH,fertig=k<n-3; // unten schon Wände und Fenster, oben noch Rohbau
+    box(x,y,w,HOCH,fertig?wandF:innen);
+    if(fertig)for(let i=0;i<7;i++){const m=x+w/2+(i-3)*(w-13)/6;box(m-2.7,y+2.6,5.4,3.8,INK);box(m-2.1,y+3.1,4.2,2.8,(i*7+k*5)%4?glas:licht)}
+    else for(let i=0;i<6;i++)box(x+i*(w-3)/5,y,3,HOCH,stuetze);
+    if(k===n-1)for(let i=0;i<5;i++)box(x+7+i*(w-3)/5,y+2,1,HOCH-2,abends('#d8b23c','#8f7a3a')); // Stützen für die Decke
+    box(x-1.5,y,w+3,1.8,beton);
+  }
+  if(!richt)for(let i=0;i<12;i++)box(x+2+i*(w-5)/11,top-4-i%3,.9,4+i%3,eisen); // Bewehrung für das nächste Stockwerk
+  for(let k=Math.max(0,n-4);k<n;k++){const y=224-(k+1)*HOCH;box(x+w+2,y,7,1,holz);box(x+w+2,y,.9,HOCH,rohr);box(x+w+8,y,.9,HOCH,rohr)} // Gerüst
+  if(richt){ // Dachstuhl und Richtkranz mit bunten Bändern
+    const X=x+w/2,y=top-13,t=calm?0:Date.now();
+    box(x,top-2,w,2,holz);for(let i=0;i<9;i++)box(x+3+i*(w-7)/8,top-6,1.6,5,holz);box(x,top-7,w,1.6,holz);
+    box(X-.8,top-16,1.6,16,INK);for(let i=0;i<6;i++)box(X+(i-2.5)*2.6-.6,y,1.3,7+i%2*2.5+Math.sin(t/500+i),['#ff5a4a','#ffd23f','#59c8ff','#ffffff','#ff8af0','#7ed957'][i]);
+    for(let i=-4;i<=4;i++)box(X+i*2.1-1.3,y-1.6-(i%2?.5:0),2.7,3.2,i%2?'#3f9a45':'#5dbb55');box(X-3,y-5,6,3,'#3f9a45');box(X-1.5,y-7,3,2.4,'#5dbb55');
+  }
+  if(D.schnee&&!lapse&&!richt)box(x-1.5,top-1,w+3,1.6,'#f4f9ff');
+  g.restore();
+}
+// ---------- Ampel auf der Plattform: zeigt einen Sensor mit eigenen Grenzen. Nur im Querformat ist dafür Platz ----------
+const LAMPEN=[['#ff4b3a','#5a2320','rgba(255,75,58,.28)','#ff8a7a'],['#ffcf3a','#574a1e','rgba(255,207,58,.28)','#ffd23f'],['#4be07a','#1f4a30','rgba(75,224,122,.28)','#7be39a']];
+function sensorAmpel(){
+  const a=D.ampel;if(!a||!wide())return;
+  const x=232;
+  box(x-1.4,203,2.8,21,INK);box(x-.7,203,1.4,21,'#8a95a1');box(x-5,222,10,2.4,INK);
+  box(x-5.6,184,11.2,28,INK);box(x-4.8,184.8,9.6,26.4,'#2b3440');
+  LAMPEN.forEach((f,k)=>{const y=189.4+k*8.6;if(k===a.stufe)disc(x,y,8,f[2]);disc(x,y,3.5,k===a.stufe?f[0]:f[1]);box(x-4.4,185+k*8.6,8.8,1.2,INK)});
+  zielE(a.id,x-7,184,14,40);
+  schildchen(a.text,219,170.5,a.stufe<0?'#dfe6ee':LAMPEN[a.stufe][3],'links',.9,a.id);
 }
 
 function schweiss(x,feet){
@@ -1438,7 +1475,7 @@ function mitteStellen(T){
 }
 function mitteZeichnen(T,teil){
   const ms=((T%60000)+60000)%60000,w=wechsel;
-  if(!w||w.p>=26000){TEILE[teil][1](ms,true);if(!w)return}
+  if(!w||w.p>=26000){TEILE[teil][1](still?teil==='mauer'?59000:30000:ms,true);if(!w)return}
   if(w.p<12000)TEILE[w.alt][1](altZeit(w),true);
 }
 const altZeit=w=>w.alt==='mauer'?Math.min(w.ms,11700):w.ms; // am Haken kommt kein Stein mehr dazu
@@ -1674,7 +1711,7 @@ function baumLage(T){ // da: steht er? auf/ab: Millisekunden seit Beginn von Auf
   const seit=h=>d-new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,5,15);
   let auf=active('baumauf'),ab=active('baumab'),da=d>=a||tag0(d)<=ende;
   if(!E.baum&&Date.now()>=festBis&&auf<0&&ab<0)return {da:false,auf,ab};
-  if(auf<0&&ab<0&&!calm){
+  if(auf<0&&ab<0&&!calm&&!aus('baumauf')){
     if(heute===+a){const s=seit(10);if(s<0)da=false;else if(s<BAUMAUF)auf=s}
     if(heute===+ende){const s=seit(18);if(s>=BAUMAB)da=false;else if(s>=0)ab=s}
   }
@@ -1719,7 +1756,6 @@ function baum(T){
     g.globalAlpha=1;
   }else tannenbaum(x,oben,true);
 }
-const festlich=()=>(E.deko||Date.now()<festBis)&&(!!kerzenAn(festtag(T0))||/kuerbis|ostern/.test(fest(T0)||'')); // steht Schmuck auf der Plattform?
 function kerzen(T){ // jeden Adventssonntag brennt eine mehr, bis zum zweiten Feiertag
   const n=E.deko||Date.now()<festBis?kerzenAn(festtag(T)):0;if(!n)return;
   for(let i=0;i<4;i++){
@@ -1885,7 +1921,7 @@ function draw(T,digits,plan,t){
   }
   schnuppen();flugzeug();skyLife(T); // weit weg, deshalb hinter Kran und Hochhaus
   g.drawImage(vorn,0,0);
-  fenster(T);
+  fenster(T);rohbau(T);
   thermometer();if(!schmal())fallrohr();
   const lit=[];
   digits.forEach((m,d)=>BARS.forEach((v,i)=>{if(m>>i&1)lit.push(v.map(p=>[ORIGIN[d]+p[0],65+p[1]]))}));
@@ -1895,8 +1931,9 @@ function draw(T,digits,plan,t){
   baum(T);
   mitteZeichnen(T,teil);
   fledermaus(T,digits);eule(T,digits);eichhorn(T,digits);
+  erweiterungen();
   boards(T);
-  solar(T);fass();
+  solar(T);fass();sensorAmpel();
   schneemann();
   kerzen(T);festSchmuck(T);
   voegelSitzen('spatzen',T,plan,t);
@@ -1938,7 +1975,7 @@ function render(T){
   if(ph-50000>=next.first){plan=next;t=ph-50000}
   else if(ph+BOUND<cur.finish){plan=cur;t=ph+BOUND}
   if(calm&&!offset)plan=null;
-  const sec=Math.floor(T/(calm?1000:80)); // Sand rieselt mit rund 12 Bildern je Sekunde
+  const sec=Math.floor(T/(still?60000:calm?1000:80)); // Sand rieselt mit rund 12 Bildern je Sekunde
   if(!plan&&!dirty&&!lapse&&!lively(T)&&!mitteFluessig(T)&&feier(T)<0&&sec===lastSec)return;
   lastSec=sec;dirty=false;
   draw(T,plan?standing(plan,t):face(min),plan,t);
@@ -2273,12 +2310,23 @@ function tafel(o){ // allgemeines Schild: Symbol, Wert groß, Name klein
     label(o.gross,X+links*u,Y+12.8*u,10*u,INK,'left',800,(90-links)*u,1.15);label(o.klein,X+links*u,Y+21.3*u,7.4*u,GRAU,'left',600,(90-links)*u,1);
   };
 }
-const API={get g(){return g},get calm(){return calm},label:(...a)=>label(...a),redraw(){dirty=true},hhmm,tag0,plus,two,INK,GRAU};
+const API={get g(){return g},get calm(){return calm},label:(...a)=>label(...a),redraw(){dirty=true},hhmm,tag0,plus,two,INK,GRAU,box,disc,tap:zielE,
+  get view(){return {left:-extra,right:320+extra,ground:224,craneX:craneX(),craneY:craneY(),landscape:wide(),phone:schmal(),night:pal.win,snow:D.schnee&&!lapse,time:skyTime(),binSignRight:tonnenRechts}}};
+function erweiterungen(){ // eigene Zeichnungen hinter Schildern und Tonnen
+  if(probe||!H)return;
+  PLUGINS().forEach(p=>{if(p.draw){g.save();p.draw(H,API,C);g.restore()}});
+}
 function leseTafeln(h){
   const l=[];
   PLUGINS().forEach(p=>{if(p.boards)(p.boards(h,API,C)||[]).forEach(b=>l.push([b.height,b.color,b.draw,b.entity]))});
   (C.signs||[]).forEach(s=>{if(s&&h.states[s.entity]&&!versteckt(h,s))l.push([25,s.color||'#59c8ff',tafel({icon:s.icon,gross:zustand(h,s.entity),klein:s.name||nameVon(h,s.entity)}),s.entity])});
   D.tafeln=l.slice(0,MEHR);
+}
+const grenze=x=>{const n=parseFloat(String(x==null?'':x).replace(',','.'));return isNaN(n)?null:n};
+function leseAmpel(h){ // liegt Rot unter Gelb, sind kleine Werte schlecht, zum Beispiel bei einem Akku
+  const id=C.traffic_light_entity,s=h.states[id];if(!s)return null;
+  const v=parseFloat(s.state),y=grenze(C.traffic_light_yellow),r=grenze(C.traffic_light_red),runter=y!=null&&r!=null&&r<y,ab=x=>x!=null&&(runter?v<=x:v>=x);
+  return {id,text:zustand(h,id),stufe:isNaN(v)||y==null&&r==null?-1:ab(r)?0:ab(y)?1:2};
 }
 function leseWerte(){
   const h=H;if(!h||probe)return;
@@ -2291,6 +2339,7 @@ function leseWerte(){
   D.regen=leseRegen(h);D.windkmh=leseWind(h);D.sonne=leseSonne(h);D.temp=leseTemp(h);
   leseWarnung(h);leseTafeln(h);
   setzeTonnen(leseTonnen(h));
+  D.ampel=leseAmpel(h);
   D.schild=C.sign_content==='entity'&&h.states[C.sign_entity]?[zustand(h,C.sign_entity),nameVon(h,C.sign_entity)]:null;
   if(JSON.stringify([D.wetter,D.schild,!!D.regen])!==alt)skyKey='';
   dirty=true;
@@ -2314,7 +2363,7 @@ function ladeKalender(){
 // ---------- Beispielwerte für Vorschau und demo: true ----------
 function beispiel(){
   const h=heuteAb();
-  D.wetter={lage:'partlycloudy',temp:'12 °C',name:TX.lagen.partlycloudy,grad:12};D.regen={stand:.42,heute:8.4};D.windkmh=22;D.sonne=3.4;D.temp={jetzt:12,min:6,max:14};D.schild=null;D.windQuelle=null;
+  D.wetter={lage:'partlycloudy',temp:'12 °C',name:TX.lagen.partlycloudy,grad:12};D.regen={stand:.42,heute:8.4};D.windkmh=22;D.sonne=3.4;D.temp={jetzt:12,min:6,max:14};D.schild=null;D.windQuelle=null;D.ampel={id:null,text:'640 ppm',stufe:2};
   D.tafeln=[[25,'#3ddc6b',tafel({icon:'🔋',gross:'78 %',klein:TX.akku})],[25,'#59c8ff',tafel({icon:'🏠',gross:'21,5 °C'.replace(',',deutsch?',':'.'),klein:TX.wohnen})]];D.warnung=null;
   setzeTonnen([{name:TX.papier,color:'blue',tage:Math.max(1,Math.min(2,vorlauf()))}]);
   setzeVorhersage(['partlycloudy','sunny','cloudy','rainy','sunny','fog','cloudy','rainy'].map((c,k)=>({datetime:plus(h,k),condition:c,temperature:14-k,templow:6-k})));
@@ -2341,6 +2390,10 @@ function sprache(){
 function einstellen(){
   const deko=C.seasonal_decoration; // ein Schalter für alle Feste. Ohne ihn gelten die älteren Einträge christmas_tree und hide: holidays
   E={mitte:MITTEN[C.center]||'wechsel',takt:{rare:'selten',often:'oft'}[C.frequency]||'normal',deko:deko!==false,baum:deko!=null?deko!==false:C.christmas_tree!==false,aus:[].concat(...(C.hide||[]).map(k=>k==='animals'?WILD:k==='holidays'&&deko!=null?[]:ARTEN[k]||[]),deko===false?['feste']:[]),banner:{text:C.banner_text||'',datum:C.banner_date||''}};
+  // Betriebsart: „minimal“ ohne Überraschungen, „minimal_plus“ zusätzlich ohne jede Bewegung. Saisonale Deko bleibt, sie hat ihren eigenen Schalter
+  const art=String(C.mode||'').replace('-','_'),wenig=art==='minimal'||art==='minimal_plus';
+  if(wenig)E.aus=E.aus.concat(Object.keys(EVENTS));
+  still=art==='minimal_plus';calm=sparsam||still;cache={};merk={};if(wenig)schar.spatzen=schar.tauben=null;
   mitte=E.mitte;
   FARBEN={};(C.calendars||[]).forEach(k=>{if(k&&k.entity)FARBEN[k.name||(H?nameVon(H,k.entity):k.entity)]=k.color||GRUND});
   PLUGINS().forEach(p=>Object.assign(FARBEN,p.colors||{}));
@@ -2390,7 +2443,7 @@ return {
     const neu=!H,l=H&&H.locale,alt=H;H=h;
     if(h.config){LAT=h.config.latitude*RAD;LON=h.config.longitude;sued=h.config.latitude<0}
     if(neu||l!==h.locale)alles();
-    else if(!probe&&Object.keys(C).length&&[C.weather_entity,C.wind_entity,C.sign_entity].concat((C.signs||[]).map(s=>s&&s.entity)).some(id=>id&&alt.states[id]!==h.states[id]))leseWerte();
+    else if(!probe&&Object.keys(C).length&&[C.weather_entity,C.wind_entity,C.sign_entity,C.traffic_light_entity].concat((C.signs||[]).map(s=>s&&s.entity)).some(id=>id&&alt.states[id]!==h.states[id]))leseWerte();
   },
   resize(w,h){if(w<2||h<2||w===VW&&h===VH)return;VW=w;VH=h;size();zeigeKalender()},
   start(){if(laeuft)return;laeuft=true;last=0;lastSec=-1;dirty=true;bild=requestAnimationFrame(loop);uhr=setInterval(oft,5000);takt=setInterval(zeigeKalender,60000);if(H&&!probe){kalTakt=0;oft()}else plugins=PLUGINS().length},

@@ -26,6 +26,9 @@ I saw the SegmentCrew project on Instagram and wanted it as a screensaver for Ho
 - **Rain barrel, solar panel, windsock and thermometer**, each driven by a sensor you choose. Without a sensor they are not there.
 - **Signs** for any entity you like, **waste bins** a few days before collection, and **weather warnings**.
 - **Surprises**: balloon, cat, helicopter, a UFO that has plans for the cat, and more. Each one can be switched off. They wait until the crew has finished rebuilding the clock.
+- **A building shell** in the background that grows by one storey every month. In December it gets its topping-out wreath, on January 1 it starts over.
+- **Traffic light** for any sensor, with your own limits for yellow and red.
+- **Three modes**: everything, no surprises, or no animation at all.
 - **Seasonal decoration** for Christmas, Easter, May Day and Halloween, with one switch for all of it.
 - **Wild animals**, one at a time: a squirrel leaps across the digits, a fox hunts at dusk, an owl sits on the hour, bats hang from the digits from April to October, and a raccoon searches the waste bin when one is out.
 
@@ -121,6 +124,9 @@ banner_date: "2027-07-10"
 | `wind_entity` | wind sensor or weather entity | wind of the weather entity |
 | `temperature_entity` | outdoor temperature, shown with the high and low of the day | no thermometer |
 | `temperature_minmax` | `false` hides the whole thermometer, even if a sensor is selected | `true` |
+| `building` | `false` hides the building shell in the background | `true` |
+| `traffic_light_entity` | any sensor with a number, see below | no traffic light |
+| `traffic_light_yellow`, `traffic_light_red` | limits for yellow and red | |
 | `signs` | list of `entity`, `name`, `icon`, `color`, `hide_when`, see below | |
 | `bin_calendars` | list of calendars with waste collections, see below | |
 | `bins` | list of `name`, `color` (black, yellow, brown, blue, green, red, orange) and either `keyword` or `entity`, see below | |
@@ -130,6 +136,7 @@ banner_date: "2027-07-10"
 | `sign_content` | `weather`, `entity`, `countdown`, `text`, `none` | `weather` |
 | `sign_entity`, `sign_text`, `sign_name`, `sign_icon`, `sign_color` | content of the neon sign | |
 | `banner_text`, `banner_date` | banner behind the biplane, with a countdown if there is a date | |
+| `mode` | `normal`, `minimal`, `minimal_plus`, see below | `normal` |
 | `center` | `hourly`, `wall`, `mixer`, `jackhammer`, `traffic_light`, `hourglass`, `dots` | `hourly` |
 | `frequency` | `rare`, `normal`, `often` | `normal` |
 | `hide` | surprises to leave out: `animals` (all wild animals), `balloon`, `bike`, `biplane`, `birds`, `cat`, `clock_out`, `fighters`, `fireworks`, `helicopter`, `lunch`, `meteor_shower`, `pigeons`, `plane`, `shooting_star`, `sparrows`, `ufo`, `windows` | |
@@ -139,9 +146,29 @@ banner_date: "2027-07-10"
 | `demo` | `true` always shows example data | |
 | `showcase` | `true` shows buttons for trying things out, see below | `false` |
 
+### Mode
+
+- `normal`: everything moves, and a surprise comes by now and then.
+- `minimal`: the workers keep rebuilding the clock every minute, but there are no surprises.
+- `minimal_plus`: only the clock and your sensors. The digits change without workers and nothing moves.
+
+Calendar, signs, bins and seasonal decoration stay in every mode.
+
+### Traffic light
+
+The traffic light stands on the platform and shows a sensor in green, yellow or red, with the value on a small sign. The colors start at the limits you enter:
+
+```yaml
+traffic_light_entity: sensor.co2
+traffic_light_yellow: 1000
+traffic_light_red: 1400
+```
+
+If low values are the bad ones, enter the smaller number for red. With yellow 40 and red 20, a battery turns the light yellow at 40 and below, and red at 20 and below. Without limits all lamps stay dark. The traffic light and the building shell need a card in landscape format, in portrait there is no room for them.
+
 ### Tapping
 
-- **Signs, neon sign, rain barrel, solar panel, thermometer, wind sock and bins** open the Home Assistant dialog of their entity, with value and history. A weather warning fetched online shows its text.
+- **Signs, neon sign, traffic light, rain barrel, solar panel, thermometer, wind sock and bins** open the Home Assistant dialog of their entity, with value and history. A weather warning fetched online shows its text.
 - **Events** open a small window with time, place and description.
 - **The arrows** next to the calendar, on a phone below it, show the following days. After a minute without a tap, today is back.
 
@@ -183,7 +210,7 @@ The card talks only to your Home Assistant. The one exception is `dwd_online`: i
 
 ## Extensions
 
-A second script can add its own signs or change calendar entries, without touching this card:
+A second script can add its own signs and drawings or change calendar entries, without touching this card:
 
 ```js
 window.hardHatClockPlugins = window.hardHatClockPlugins || [];
@@ -195,13 +222,18 @@ window.hardHatClockPlugins.push({
   boards(hass, api, config) {              // extra signs, 94 units wide. A tap opens entity. config: settings of this card
     const s = hass.states['sensor.door'];
     return s ? [{height: 25, color: '#ff9800', entity: 'sensor.door', draw: (x, y, u) => api.label(s.state, x + 10 * u, y + 16 * u, 11 * u, api.INK, 'left', 800, 70 * u)}] : [];
+  },
+  draw(hass, api, config) {                // extra drawing on the site, behind signs and bins
+    const v = api.view;                    // left, right, ground, craneX, craneY, landscape, phone, night (0 to 1), snow, time, binSignRight
+    api.box(v.right - 20, v.ground - 30, 12, 30, '#b08d62');   // x, y, width, height. Also api.disc(x, y, radius, color)
+    api.tap('sensor.door', v.right - 20, v.ground - 30, 12, 30);
   }
 });
 ```
 
 ## Deutsch
 
-Eine animierte Baustelle als Karte für Home Assistant: Kleine Bauarbeiter bauen jede Minute die Uhr um, darunter steht der Kalender. Wetter, Regentonne, Solarpanel, Windhose, Thermometer, Schilder und Mülltonnen richten sich nach den Entitäten, die du in den Einstellungen der Karte auswählst. Ab und zu kommen Überraschungen vorbei, vom Heißluftballon bis zu Eichhörnchen, Fuchs und Eule. Jede lässt sich abwählen. Die Oberfläche ist auf Deutsch, wenn Home Assistant auf Deutsch steht. Im Vorführmodus (Einstellungen der Karte, *Darstellung*) erscheinen Knöpfe, mit denen du Umbau, Überraschungen, Himmel und Zeitraffer sofort ansehen kannst.
+Eine animierte Baustelle als Karte für Home Assistant: Kleine Bauarbeiter bauen jede Minute die Uhr um, darunter steht der Kalender. Wetter, Regentonne, Solarpanel, Windhose, Thermometer, Schilder und Mülltonnen richten sich nach den Entitäten, die du in den Einstellungen der Karte auswählst. Ab und zu kommen Überraschungen vorbei, vom Heißluftballon bis zu Eichhörnchen, Fuchs und Eule. Jede lässt sich abwählen. Im Hintergrund wächst ein Rohbau: jeden Monat ein Stockwerk, im Dezember ist Richtfest, am 1. Januar beginnt er von vorn. Die Oberfläche ist auf Deutsch, wenn Home Assistant auf Deutsch steht. Im Vorführmodus (Einstellungen der Karte, *Darstellung*) erscheinen Knöpfe, mit denen du Umbau, Überraschungen, Himmel und Zeitraffer sofort ansehen kannst.
 
 ### Schritt 1: Karte installieren
 
@@ -242,9 +274,23 @@ Solange nichts ausgewählt ist, zeigt die Karte Beispieldaten. Du kannst dich al
 
 **Für ein Tablet an der Wand** kann die Karte den ganzen Bildschirm füllen: Füge beim Bearbeiten des Dashboards eine neue Ansicht mit dem Layout *Panel (einzelne Karte)* hinzu und setze die Karte dort ein.
 
+### Betriebsart
+
+Unter *Uhr und Überraschungen* wählst du, wie viel los ist:
+
+- **Normal**: Alles bewegt sich, ab und zu kommt eine Überraschung.
+- **Minimal**: Die Arbeiter bauen die Uhr weiter jede Minute um, aber es gibt keine Überraschungen.
+- **Minimal plus**: nur Uhr und Sensoren. Die Ziffern wechseln ohne Arbeiter und nichts bewegt sich.
+
+Kalender, Schilder, Mülltonnen und saisonale Deko bleiben immer.
+
+### Ampel und Rohbau
+
+Beides steht unter *Auf der Baustelle*. Die Ampel zeigt einen Sensor deiner Wahl in Grün, Gelb oder Rot und den Wert auf einem kleinen Schild, zum Beispiel CO₂ mit Gelb ab 1000 und Rot ab 1400. Sind kleine Werte schlecht, trage bei Rot die kleinere Zahl ein: Bei Gelb 40 und Rot 20 wird die Ampel ab 40 abwärts gelb und ab 20 abwärts rot. Ohne Sensor gibt es keine Ampel, ohne Grenzen bleiben alle Lampen dunkel. Den Rohbau blendest du mit einem Schalter aus. Im Hochformat ist für beides kein Platz.
+
 ### Antippen
 
-- **Schilder, Leuchtschild, Regentonne, Solarpanel, Thermometer, Windsack und Mülltonnen** öffnen das Fenster von Home Assistant mit Wert und Verlauf. Eine online geholte Wetterwarnung zeigt ihren Text.
+- **Schilder, Leuchtschild, Ampel, Regentonne, Solarpanel, Thermometer, Windsack und Mülltonnen** öffnen das Fenster von Home Assistant mit Wert und Verlauf. Eine online geholte Wetterwarnung zeigt ihren Text.
 - **Termine** öffnen ein kleines Fenster mit Uhrzeit, Ort und Beschreibung.
 - **Die Pfeile** neben dem Kalender, am Handy darunter, zeigen die nächsten Tage. Nach einer Minute ohne Tippen steht wieder heute da.
 

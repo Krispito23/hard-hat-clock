@@ -5,6 +5,7 @@ const DE={
   _boards:'Schilder und Mülltonnen',signs:'Schilder (bis zu vier gleichzeitig, die oberen haben Vorrang)',hide_when:'Ausblenden bei (z. B. Standby, aus, < 5)',bin_calendars:'Müllkalender',keyword:'Stichwort im Müllkalender',bins:'Mülltonnen (freiwillig, mit Müllkalender meist nicht nötig; sobald hier etwas steht, erscheinen nur diese)',bin_days:'Tonnen so viele Tage vorher zeigen',warning_entities:'Wetterwarnungen',dwd_online:'Warnungen des DWD aus dem Internet holen',
   _tower:'Leuchtschild am Hochhaus',sign_content:'Inhalt',sign_entity:'Entität für das Leuchtschild',sign_text:'Eigener Text',sign_name:'Untere Zeile',sign_icon:'Symbol (Emoji)',sign_color:'Farbe',
   _banner:'Banner am Doppeldecker',banner_text:'Text oder Anlass',banner_date:'Countdown bis',
+  mode:'Betriebsart',building:'Rohbau im Hintergrund zeigen',traffic_light_entity:'Ampel: Sensor',traffic_light_yellow:'Ampel: Gelb ab',traffic_light_red:'Ampel: Rot ab',
   _fun:'Uhr und Überraschungen',center:'Mitte der Uhr',frequency:'Überraschungen',hide:'Nicht zeigen',seasonal_decoration:'Saisonale Deko',
   _more:'Darstellung',language:'Sprache',time_format:'Uhrzeit',height:'Höhe in Pixeln',demo:'Beispieldaten zeigen',showcase:'Vorführmodus: Knöpfe in der Karte zeigen'
 };
@@ -14,6 +15,7 @@ const EN={
   _boards:'Signs and bins',signs:'Signs (up to four at a time, the first ones come first)',hide_when:'Hide when (e.g. Standby, off, < 5)',bin_calendars:'Waste calendars',keyword:'Keyword in the waste calendar',bins:'Waste bins (optional, usually not needed with a waste calendar; once you add any, only these appear)',bin_days:'Show the bins this many days ahead',warning_entities:'Weather warnings',dwd_online:'Fetch German weather service (DWD) warnings online',
   _tower:'Neon sign on the tower',sign_content:'Content',sign_entity:'Entity for the neon sign',sign_text:'Your text',sign_name:'Second line',sign_icon:'Icon (emoji)',sign_color:'Color',
   _banner:'Banner behind the biplane',banner_text:'Text or occasion',banner_date:'Countdown to',
+  mode:'Mode',building:'Show the building shell in the background',traffic_light_entity:'Traffic light: sensor',traffic_light_yellow:'Traffic light: yellow from',traffic_light_red:'Traffic light: red from',
   _fun:'Clock and surprises',center:'Center of the clock',frequency:'Surprises',hide:'Do not show',seasonal_decoration:'Seasonal decoration',
   _more:'Appearance',language:'Language',time_format:'Time format',height:'Height in pixels',demo:'Show example data',showcase:'Showcase mode: show buttons in the card'
 };
@@ -25,6 +27,11 @@ const HELP_DE={
   wind_entity:'Kein Sensor ausgewählt: Die Windhose nimmt den Wind aus der Wetter-Entität. Hat auch die keinen Wind, wird die Windhose nicht angezeigt.',
   temperature_entity:'Zeigt die Temperatur von jetzt und den Höchst- und Tiefstwert von heute. Kein Sensor ausgewählt: Das Thermometer wird nicht angezeigt.',
   temperature_minmax:'Ausgeschaltet: Das ganze Thermometer verschwindet, auch wenn ein Sensor ausgewählt ist.',
+  building:'Das Haus hinter der Baustelle wächst jeden Monat um ein Stockwerk. Im Dezember ist Richtfest, am 1. Januar beginnt es von vorn. Ausgeschaltet: Der Rohbau wird nicht angezeigt. Im Hochformat ist dafür kein Platz.',
+  traffic_light_entity:'Eine Ampel auf der Plattform zeigt diesen Sensor in Grün, Gelb oder Rot, zum Beispiel CO₂, Luftfeuchtigkeit oder den Stand eines Akkus. Kein Sensor ausgewählt: Die Ampel wird nicht angezeigt. Im Hochformat ist dafür kein Platz.',
+  traffic_light_yellow:'Ab diesem Wert leuchtet die Ampel gelb. Nichts eingetragen: Gelb wird ausgelassen.',
+  traffic_light_red:'Ab diesem Wert leuchtet die Ampel rot. Sind kleine Werte schlecht, trage hier die kleinere Zahl ein: Bei Gelb 40 und Rot 20 wird die Ampel ab 40 abwärts gelb und ab 20 abwärts rot.',
+  mode:'Normal: alles bewegt sich, ab und zu kommt eine Überraschung. Minimal: Die Arbeiter bauen die Uhr weiter um, aber es gibt keine Überraschungen. Minimal plus: nur Uhr und Sensoren, nichts bewegt sich. Kalender, Schilder, Mülltonnen und saisonale Deko bleiben immer.',
   bin_calendars:'Die Tonnen werden automatisch aus diesem Kalender erkannt: Bio, Papier, Gelbe Tonne, Restmüll und Glas. Geeignet sind zum Beispiel Waste Collection Schedule, eine ICS-Datei oder dein Familienkalender.',
   bins:'Freiwillig, mit einem Müllkalender meist nicht nötig. Nur für eigene Namen, Farben oder Sensoren: je Tonne ein Stichwort aus dem Müllkalender oder ein Sensor. Sobald hier etwas steht, erscheinen nur diese Tonnen.',
   bin_days:'Von 0 bis 14. Bei 0 stehen die Tonnen nur am Abholtag bis mittags draußen. Nichts eingetragen: fünf Tage vorher.',
@@ -45,6 +52,11 @@ const HELP_EN={
   wind_entity:'No sensor selected: the windsock uses the wind of the weather entity. If that has no wind either, the windsock is not shown.',
   temperature_entity:'Shows the current temperature and the high and low of today. No sensor selected: the thermometer is not shown.',
   temperature_minmax:'Switched off: the whole thermometer disappears, even if a sensor is selected.',
+  building:'The building behind the site grows by one storey every month. In December it gets its topping-out wreath, on January 1 it starts over. Switched off: the building is not shown. There is no room for it in portrait.',
+  traffic_light_entity:'A traffic light on the platform shows this sensor in green, yellow or red, for example CO₂, humidity or the charge of a battery. No sensor selected: the traffic light is not shown. There is no room for it in portrait.',
+  traffic_light_yellow:'From this value on the light is yellow. Nothing entered: yellow is skipped.',
+  traffic_light_red:'From this value on the light is red. If low values are bad, enter the smaller number here: with yellow 40 and red 20 the light turns yellow at 40 and below, and red at 20 and below.',
+  mode:'Normal: everything moves and a surprise comes by now and then. Minimal: the workers keep rebuilding the clock, but there are no surprises. Minimal plus: only the clock and your sensors, nothing moves. Calendar, signs, bins and seasonal decoration always stay.',
   bin_calendars:'The bins are recognized automatically from this calendar: organic, paper, recycling, trash and glass. Suitable are for example Waste Collection Schedule, an ICS file or your family calendar.',
   bins:'Optional, usually not needed with a waste calendar. Only for your own names, colors or sensors: each bin uses a keyword from the waste calendar or a sensor. As soon as you add one here, only these bins appear.',
   bin_days:'From 0 to 14. With 0 the bins are only out on the day of the collection, until noon. Nothing entered: five days ahead.',
@@ -82,7 +94,10 @@ export function configForm(){
         f('solar_entity',{filter:[{domain:'sensor',device_class:['irradiance','illuminance','duration']}]}),
         f('wind_entity',{filter:[{domain:'sensor',device_class:'wind_speed'},{domain:'weather'}]}),
         f('temperature_entity',{filter:{domain:'sensor',device_class:'temperature'}}),
-        {name:'temperature_minmax',default:true,selector:{boolean:{}}}]),
+        {name:'temperature_minmax',default:true,selector:{boolean:{}}},
+        {name:'building',default:true,selector:{boolean:{}}},
+        f('traffic_light_entity',{filter:{domain:['sensor','number','input_number']}}),
+        {type:'grid',name:'',flatten:true,schema:['traffic_light_yellow','traffic_light_red'].map(name=>({name,selector:{number:{mode:'box',step:'any'}}}))}]),
       group('_boards','mdi:sign-text',[
         objects('signs','name',{...field('entity',{entity:{}},true),...field('name',text),...field('icon',text),...field('color',list(de,...COLORS)),...field('hide_when',text)}),
         f('bin_calendars',{multiple:true,filter:{domain:'calendar'}}),
@@ -96,6 +111,7 @@ export function configForm(){
         {type:'grid',name:'',flatten:true,schema:[{name:'sign_text',selector:text},{name:'sign_name',selector:text},{name:'sign_icon',selector:text},{name:'sign_color',selector:list(de,...NEON)}]}]),
       group('_banner','mdi:airplane',[{name:'banner_text',selector:text},{name:'banner_date',selector:{date:{}}}]),
       group('_fun','mdi:party-popper',[
+        {name:'mode',selector:list(de,['normal','Normal','Normal'],['minimal','Minimal','Minimal'],['minimal_plus','Minimal plus','Minimal plus'])},
         {name:'center',selector:list(de,['hourly','Stündlich neu','Changes every hour'],['wall','Mauer','Brick wall'],['mixer','Betonmischer','Concrete mixer'],['jackhammer','Presslufthammer','Jackhammer'],['traffic_light','Ampel','Traffic light'],['hourglass','Sanduhr','Hourglass'],['dots','Punkte','Dots'])},
         {name:'frequency',selector:list(de,['rare','Selten','Rare'],['normal','Normal','Normal'],['often','Oft','Often'])},
         {name:'hide',selector:{select:{multiple:true,options:SURPRISES.map(([value,d,e])=>({value,label:de?d:e}))}}},
