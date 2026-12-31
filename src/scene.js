@@ -367,11 +367,13 @@ function scenery(){
   const dim=blend(c.near,c.pit,.55);
   g=vctx;g.clearRect(0,0,W,HP);
   houses(11,l,r,184,28,bot,pal.far,'',pal.win*.8);
+  rohbau(ms,bot);
   if(schmal()){hochhaus(l);fallrohr()} // das Rohr läuft hinter dem Ausleger
   crane(craneX(),craneY(),pal.crane,pal.win>.6);
   if(!schmal())hochhaus(l);
   // Unter der Plattform: Stadt im Dunst, nach unten dunkler
   houses(907,l,r,238,26,bot,pal.near,dim,pal.win);
+  unterbau(bot);
   if(bot>260){
     const v=g.createLinearGradient(0,oy+250*S,0,HP);
     v.addColorStop(0,fade(c.pit,0));v.addColorStop(1,fade(c.pit,.92));
@@ -382,7 +384,7 @@ function scenery(){
   for(let x=Math.floor(l/16)*16;x<r;x+=16)for(let k=0;k<4;k++)box(x+3-k,228+k,8,1,pal.stripe);
   // Werkzeugkiste und Leitkegel
   const px=polX()+5;box(px+22,217,14,8,'#b4502c');box(px+22,217,14,2,'#d8743c');box(px+27,215,4,2,'#7c3520');box(px+28,220,2,2,'#ffd27a');
-  if(!(D.tonnen.length&&!wide()))[268,281,294].forEach(x=>{box(x-5,223,10,2,'#c4511f');box(x-3,219,6,4,'#ff7a2e');box(x-2,217,4,2,'#fff');box(x-1,214,2,3,'#ff7a2e')});
+  if(!(D.tonnen.length&&!wide()))[0,12,24].forEach(d=>{const x=(!shell()?269:Math.max(269,Math.min(304,r-31)))+d;box(x-5,223,10,2,'#c4511f');box(x-3,219,6,4,'#ff7a2e');box(x-2,217,4,2,'#fff');box(x-1,214,2,3,'#ff7a2e')});
   // Unbeleuchtete Segmente
   g.fillStyle=pal.ghost;
   ORIGIN.forEach(o=>BARS.forEach(v=>{path(v.map(p=>[o+p[0],65+p[1]]));g.fill()}));
@@ -429,6 +431,7 @@ function plate(cx,y,u,accent,hoch){ // Tafel 94 Einheiten breit, gibt linke ober
 // und ragt rechts über den Kran. TURM merkt sich, wo die Leuchtschrift hängt.
 let TURM=null;
 const turm=()=>extra>=58&&(isTall()||wide()),schmal=()=>!turm()&&-y0/S<=-84;
+const shell=()=>C.building!==false&&!schmal(); // Rohbau: im Hochformat kein Platz
 function hochhaus(l){
   TURM=null;
   const T2=schildText();if(!T2||!turm()&&!schmal())return;
@@ -446,6 +449,14 @@ function hochhaus(l){
   };
   box(x,y,w,h,INK);box(x+1.2,y+1.2,w-2.4,h-2.4,'#ff8a3c');box(x+2.4,y+2.4,w-4.8,h-4.8,'#0c1226');
   neon(T2[0],T2[1]?y+18:y+25,(T2[1]?17:19)*Math.max(.75,k),T2[2]);if(T2[1])neon(T2[1],y+31.5,11.5,'#59e6ff');
+}
+function unterbau(bot){ // Hochhaus und Rohbau stehen unten auf der Straße und gehen unter der Plattform weiter
+  g.save();g.beginPath();g.rect(0,oy+225*S,W,HP);g.clip();rohbau(skyTime(),bot);g.restore();
+  if(TURM){
+    const {x,w,wand,dunkel}=TURM,k=w/88;
+    box(x+7*k,225,w-14*k,bot-225,wand);
+    for(let b=TURM.dach+7+8*Math.ceil((234-TURM.dach-7)/8),n=7000;b<bot;b+=8)for(let a=x+12*k;a<x+w-14*k;a+=7,n++)box(a,b,3.5,4,hash(n)<.12+.3*pal.win?'#ffcf7a':dunkel);
+  }
 }
 function windsack(){ // hängt bei Flaute schlaff herunter und steht ab etwa 40 km/h waagerecht
   const v=D.windkmh;if(v==null)return;
@@ -814,32 +825,33 @@ function fernsehabend(T,lage){
   if(zu&&!jubel)schnarcht(13,nass()?172:194);
 }
 
-// ---------- Rohbau im Hintergrund: jeden Monat ein Stockwerk, im Dezember Richtfest, am 1. Januar von vorn ----------
-const HOLZ='#c99455';
-const abends=(a,b)=>{const c=x=>[1,3,5].map(i=>parseInt(x.substr(i,2),16));return blend(c(a),c(b),Math.min(1,pal.win))}; // Farbe am Tag und bei Nacht
-function rohbau(T){
-  if(C.building===false||schmal())return; // Hochformat: kein Platz
-  const n=new Date(lapse||mode?skyTime():T).getMonth()+1,richt=n===12,HOCH=7,big=wide(),w=big?68:62,x=big?314+extra/2-34:112,top=224-n*HOCH;
-  const beton=abends('#b9c0c6','#5b6678'),stuetze=abends('#8f98a1','#465062'),innen=abends('#5f7488','#1b2438'),wandF=abends('#d9b48f','#7b5a4c'),eisen=abends('#a85a32','#7a4a34'),glas=abends('#a9d8f0','#26324a'),licht=abends('#a9d8f0','#ffd27a'),holz=abends(HOLZ,'#8a6844'),rohr=abends(GREY,'#5d6a7c');
-  g.save();if(!big)g.globalAlpha=.62; // steht dort hinter den Ziffern
-  for(let k=0;k<n;k++){
-    const y=224-(k+1)*HOCH,fertig=k<n-3; // unten schon Wände und Fenster, oben noch Rohbau
-    box(x,y,w,HOCH,fertig?wandF:innen);
-    if(fertig)for(let i=0;i<7;i++){const m=x+w/2+(i-3)*(w-13)/6;box(m-2.7,y+2.6,5.4,3.8,INK);box(m-2.1,y+3.1,4.2,2.8,(i*7+k*5)%4?glas:licht)}
-    else for(let i=0;i<6;i++)box(x+i*(w-3)/5,y,3,HOCH,stuetze);
-    if(k===n-1)for(let i=0;i<5;i++)box(x+7+i*(w-3)/5,y+2,1,HOCH-2,abends('#d8b23c','#8f7a3a')); // Stützen für die Decke
-    box(x-1.5,y,w+3,1.8,beton);
+// ---------- Rohbau weit hinten in der Stadt: jeden Monat ein Stockwerk, im Dezember Richtfest, am 1. Januar von vorn ----------
+// Er steht unten auf der Straße, die Plattform verdeckt ihn zum Teil. Gezeichnet wird er mit der Stadt, er bewegt sich nicht.
+function rohbau(ms,bot){
+  if(!shell())return;
+  const n=new Date(ms).getMonth()+1,richt=n===12,H=3.3,x=257,w=33,top=224-n*H,nacht=Math.min(1,pal.win);
+  const F=(a,b)=>{const c=q=>[1,3,5].map(i=>parseInt(q.substr(i,2),16)),m=[0,1,2].map(i=>mix(c(a)[i],c(b)[i],nacht));return blend(m,pal.raw.far,.3)}; // Farbe am Tag und bei Nacht, im Dunst
+  const beton=F('#c3cacf','#4d586b'),stuetze=F('#8f98a1','#3c4758'),innen=F('#5a6b7d','#141c30'),wandF=F('#dcb88f','#5d4a46'),glas=F('#7fb0cc','#1b2438'),eisen=F('#a85a32','#6a4436'),holz=F('#c99455','#7a5e42'),kran=F('#f0b429','#6d5630');
+  // Kran dahinter
+  const kx=x+w+4.5,ky=224-12*H-10;
+  box(kx-1,ky,2,bot-ky,kran);for(let y=ky+3;y<bot;y+=4)box(kx-.4,y,.8,2.2,F('#a87a1c','#3f3426'));
+  box(x-2,ky,w+13,1.4,kran);box(kx-.6,ky-4,1.2,4,kran);box(kx+3.5,ky+1,3.5,3,stuetze);box(kx-2.6,ky+1.4,2.2,2.6,stuetze);
+  g.strokeStyle=kran;line(kx,ky-4,x+6,ky,.5);line(kx,ky-4,kx+7,ky,.5);
+  box(x+9.8,ky+1.4,.5,richt?3:5,stuetze);box(x+8.8,ky+(richt?4.4:6.4),2.5,1.4,stuetze);
+  for(let k=n-1,y=top;y<bot;k--,y+=H){
+    const fertig=k<n-3; // unten schon Wände und Fenster, oben noch Rohbau
+    box(x,y,w,H+.1,fertig?wandF:innen);
+    if(fertig)for(let i=0;i<7;i++)box(x+2.2+i*4.35,y+1.3,2.5,1.4,glas);
+    else for(let i=0;i<6;i++)box(x+i*(w-1.4)/5,y,1.4,H,stuetze);
+    box(x-.7,y,w+1.4,.9,beton);
   }
-  if(!richt)for(let i=0;i<12;i++)box(x+2+i*(w-5)/11,top-4-i%3,.9,4+i%3,eisen); // Bewehrung für das nächste Stockwerk
-  for(let k=Math.max(0,n-4);k<n;k++){const y=224-(k+1)*HOCH;box(x+w+2,y,7,1,holz);box(x+w+2,y,.9,HOCH,rohr);box(x+w+8,y,.9,HOCH,rohr)} // Gerüst
-  if(richt){ // Dachstuhl und Richtkranz mit bunten Bändern
-    const X=x+w/2,y=top-13,t=calm?0:Date.now();
-    box(x,top-2,w,2,holz);for(let i=0;i<9;i++)box(x+3+i*(w-7)/8,top-6,1.6,5,holz);box(x,top-7,w,1.6,holz);
-    box(X-.8,top-16,1.6,16,INK);for(let i=0;i<6;i++)box(X+(i-2.5)*2.6-.6,y,1.3,7+i%2*2.5+Math.sin(t/500+i),['#ff5a4a','#ffd23f','#59c8ff','#ffffff','#ff8af0','#7ed957'][i]);
-    for(let i=-4;i<=4;i++)box(X+i*2.1-1.3,y-1.6-(i%2?.5:0),2.7,3.2,i%2?'#3f9a45':'#5dbb55');box(X-3,y-5,6,3,'#3f9a45');box(X-1.5,y-7,3,2.4,'#5dbb55');
-  }
-  if(D.schnee&&!lapse&&!richt)box(x-1.5,top-1,w+3,1.6,'#f4f9ff');
-  g.restore();
+  if(richt){ // Dachstuhl und Richtkranz
+    const X=x+w/2+4;
+    box(x,top-.8,w,.9,holz);for(let i=0;i<8;i++)box(x+1.4+i*4.2,top-3,.8,2.6,holz);box(x,top-3.4,w,.8,holz);
+    box(X-.4,top-8.4,.8,5.4,INK);['#ff5a4a','#ffd23f','#59c8ff','#ff8af0'].forEach((c,i)=>box(X-2.6+i*1.5,top-7.4,.8,3+i%2,F(c,c)));box(X-3.6,top-8.6,7.2,1.8,F('#4fae4a','#2f6a38'));box(X-1.4,top-10,2.8,1.6,F('#4fae4a','#2f6a38'));
+  }else for(let i=0;i<9;i++)box(x+1+i*(w-2.6)/8,top-1.8-i%3*.5,.5,1.8+i%3*.5,eisen); // Bewehrung für das nächste Stockwerk
+  if(D.schnee&&!lapse&&!richt)box(x-.7,top-.6,w+1.4,.9,'#e8eef6');
+  if(nacht>.3){disc(x+8,top+1.8,4,'rgba(255,205,110,.22)');box(x+7.3,top+1.3,1.4,1.2,'#ffe0a0')} // eine Baulampe im obersten Stockwerk
 }
 // ---------- Ampel auf der Plattform: zeigt einen Sensor mit eigenen Grenzen. Nur im Querformat ist dafür Platz ----------
 const LAMPEN=[['#ff4b3a','#5a2320','rgba(255,75,58,.28)','#ff8a7a'],['#ffcf3a','#574a1e','rgba(255,207,58,.28)','#ffd23f'],['#4be07a','#1f4a30','rgba(75,224,122,.28)','#7be39a']];
@@ -1921,7 +1933,7 @@ function draw(T,digits,plan,t){
   }
   schnuppen();flugzeug();skyLife(T); // weit weg, deshalb hinter Kran und Hochhaus
   g.drawImage(vorn,0,0);
-  fenster(T);rohbau(T);
+  fenster(T);
   thermometer();if(!schmal())fallrohr();
   const lit=[];
   digits.forEach((m,d)=>BARS.forEach((v,i)=>{if(m>>i&1)lit.push(v.map(p=>[ORIGIN[d]+p[0],65+p[1]]))}));
