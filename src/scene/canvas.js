@@ -47,8 +47,20 @@ export function addCanvas(app){
       const c=col[row[i]];if(c)box(x+(flip?row.length-1-i:i)*z,y+j*z,z+naht,z+naht,c);
     }});
   }
-  // ---------- Wildtiere ----------
+  // Unbewegtes einmal zeichnen und danach nur noch kopieren. Der Ursprung wird dabei um ganze Bildpunkte verschoben,
+  // deshalb sieht die Kopie genauso aus. x, y, w, h ist der Platz dafür, stand alles, was das Aussehen ändert
+  const kopien={};
+  function kopie(name,stand,x,y,w,h,f){
+    const X=Math.floor(app.ox+x*app.S),Y=Math.floor(app.oy+y*app.S),key=[app.ox,app.oy,app.S,stand].join();let k=kopien[name];
+    if(!k)k=kopien[name]={bild:document.createElement('canvas')};
+    if(k.key!==key){
+      k.key=key;k.bild.width=Math.ceil(w*app.S)+2;k.bild.height=Math.ceil(h*app.S)+2;
+      const g=app.g,a=app.ox,b=app.oy;app.g=k.bild.getContext('2d');app.ox-=X;app.oy-=Y;f();app.g=g;app.ox=a;app.oy=b;
+    }
+    app.g.drawImage(k.bild,X,Y);
+  }
+  // Zeichnet gedreht um den Punkt (x, y) oder an anderer Stelle
   function gedreht(x,y,w,f){const X=app.ox+x*app.S,Y=app.oy+y*app.S;app.g.save();app.g.translate(X,Y);app.g.rotate(w);app.g.translate(-X,-Y);naht=w?.4:.05;f();naht=.05;app.g.restore()}
   function versetzt(dx,dy,f){const a=app.ox,b=app.oy;app.ox+=dx*app.S;app.oy+=dy*app.S;f();app.ox=a;app.oy=b}
-  Object.assign(app,{cv,screen,back2,bctx,vorn,vctx,sparsam,box,path,bars,unit,label,plate,gruppe,sprite,gedreht,versetzt});
+  Object.assign(app,{cv,screen,back2,bctx,vorn,vctx,sparsam,box,path,bars,unit,label,plate,gruppe,sprite,kopie,gedreht,versetzt});
 }

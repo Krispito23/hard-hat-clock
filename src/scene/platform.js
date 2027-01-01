@@ -6,7 +6,7 @@ const LAMPEN=[['#ff4b3a','#5a2320','rgba(255,75,58,.28)','#ff8a7a'],['#ffcf3a','
 const ROHR='#9fb0c0',ROHR2='#6d7d8d';
 
 export function addPlatform(app){
-  const {box,unit,label,path,disc,sun,skyTime,line,D,komma,wert,wide,wand,orte,schmal,isTall,craneX,zielE,ziel,nass,lage,worker}=app;
+  const {box,kopie,unit,label,path,disc,sun,skyTime,line,D,komma,wert,wide,wand,orte,schmal,isTall,craneX,zielE,ziel,nass,lage,worker}=app;
   function sensorAmpel(){
     const a=D.ampel;if(!a||!wide())return;
     const x=232;
@@ -23,10 +23,7 @@ export function addPlatform(app){
     const a=o.links?wand()+.2:x-1.6,b=o.links?x+1.6:wand()-.2;
     box(a-.8,182.2,b-a+1.6,4.8,INK);box(x-2.4,182.2,4.8,7,INK);box(a,183,b-a,3.2,ROHR);box(a,185.2,b-a,1,ROHR2);box(x-1.6,184,3.2,4.4,ROHR);box(x-2,186.8,4,1.8,ROHR2);
   }
-  function fass(){
-    const r=D.regen;if(!r)return;
-    
-    const o=orte(),x=o.t,oben=194,t=app.calm?0:Date.now(),v=r.heute<.1?0:Math.max(.07,Math.min(1,r.stand)),leer=!v,giesst=nass()&&!app.calm;
+  function tonne(x,oben,fx,fy,fh,voll){ // alles, was sich nicht bewegt
     // Runde Tonne: Zeile für Zeile, in der Mitte am breitesten
     const breit=y=>10.2+2.6*(1-Math.pow((y-209)/15,2));
     for(let y=oben;y<224;y+=1.5){const w=breit(y+.75);box(x-w-1.2,y-.2,2*w+2.4,1.9,INK)}
@@ -37,10 +34,15 @@ export function addPlatform(app){
     }
     [197.5,203,214.5,219.5].forEach(y=>{const w=breit(y+1);box(x-w-.4,y,2*w+.8,2,'#5a6672');box(x-w-.4,y,2*w+.8,.7,'#93a2b1')});
     // Rand und Wasserfläche
-    box(x-11.6,oben-2.4,23.2,3,INK);box(x-10.8,oben-1.8,21.6,1.9,v>.85?'#4aa8ea':'#33200f');
+    box(x-11.6,oben-2.4,23.2,3,INK);box(x-10.8,oben-1.8,21.6,1.9,voll?'#4aa8ea':'#33200f');
     // Sichtfenster mit Wasserstand
-    const fx=x-3.4,fy=200,fh=19,h=fh*v;
     box(fx-1.1,fy-1.1,9,fh+2.2,INK);box(fx,fy,6.8,fh,'#13263a');
+  }
+  function fass(){
+    const r=D.regen;if(!r)return;
+    const o=orte(),x=o.t,oben=194,t=app.calm?0:Date.now(),v=r.heute<.1?0:Math.max(.07,Math.min(1,r.stand)),leer=!v,giesst=nass()&&!app.calm;
+    const fx=x-3.4,fy=200,fh=19,h=fh*v;
+    kopie('tonne',v>.85,x-15,oben-4,30,36,()=>tonne(x,oben,fx,fy,fh,v>.85));
     if(!leer){
       box(fx,fy+fh-h,6.8,h,'#2f8fd8');box(fx,fy+fh-h,6.8,Math.min(h,1.2),'#a9e2ff');
       for(let i=0;i<2;i++){const q=(t/2600+i/2)%1;if(h>4)box(fx+1.6+i*2.6,fy+fh-1.4-q*(h-2.6),1,1,'rgba(200,238,255,.7)')}
@@ -83,7 +85,7 @@ export function addPlatform(app){
     if(D.regen&&D.regen.heute>=.1){const e=schildchen(komma(D.regen.heute)+' mm',o.links?wand()+5.4:ende,170.5,'#a9e2ff',o.links?'links':'rechts',1,wert(app.C.rain_entity));ende=e[0]-2}
     if(D.sonne!=null)schildchen(sonnenText(),o.links?D.ampel&&wide()?216:o.s:Math.min(o.s+18,ende),170.5,'#ffe27a',o.links&&!(D.ampel&&wide())?'':'rechts',1,wert(sonnenQuelle()));
   }
-  function solar(T){
+  function solar(){
     if(D.sonne==null)return;
     const x=orte().s,t=app.calm?0:Date.now(),s=sun(skyTime()),tag=s.el>0,schnee=D.schnee&&!app.lapse,sonnig=tag&&/sunny|partly/.test(lage());
     const kraft=D.sonne.watt==null||app.lapse||app.mode||app.probe?null:Math.min(1,Math.max(0,D.sonne.watt/D.sonne.spitze)); // wie viel das Panel gerade liefert

@@ -31,7 +31,7 @@ export function addWorkers(app){
       box(end-1,hand,3,3,WHI);
     });
   }
-  function beam(lx,ly,angle,seg,lock){
+  function beam(lx,ly,angle){
     const c=Math.cos(angle),s=Math.sin(angle);
     bars([BALKEN.map(q=>[lx+c*q[0]-s*q[1],ly+s*q[0]+c*q[1]])]);
   }

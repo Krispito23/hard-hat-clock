@@ -56,7 +56,7 @@ export function addAnimals(app){
       gedreht(q[0],q[1],w,()=>sprite(HAENGT[auf?1:0],q[0]-(auf?4.5:2.5)*z0,q[1]-.4,z0,false,(p+i*900)%3100<150?{...col,e:col.b}:col));
     });
   }
-  function eule(T,digits){ // sitzt auf einer Stundenziffer, dreht den Kopf und blinzelt
+  function eule(digits){ // sitzt auf einer Stundenziffer, dreht den Kopf und blinzelt
     const p=active('eule');if(p<0)return;
     const haken=(wide()?82:134)+(wide()?34:5)*Math.sin(Date.now()/240000),sitz=[0,1].map(d=>oben(digits[d],d)).filter(o=>o.length).map(o=>o.length>1&&o[0][1]<70?[(o[0][0]+o[1][0])/2,o[0][1]]:o[o.length-1]).sort((a,b)=>abs(b[0]-haken)-abs(a[0]-haken))[0]; // nicht unter dem Kranhaken
     if(!sitz)return;
@@ -69,7 +69,7 @@ export function addAnimals(app){
     sprite(EULE.slice(seite?7:0),x-4.5*z,y-(seite?5:12)*z,z,false,zu&&!seite?{...col,w:col.d,k:col.d}:col);
     if(seite)sprite(KOPF,x-4.5*z,y-12*z,z,seite<0,zu?{...col,w:col.d,k:col.d}:col);
   }
-  function eichhorn(T,digits){ // springt an die erste Ziffer, klettert an ihren Balken hoch, oben von Zahl zu Zahl und an der letzten wieder herunter
+  function eichhorn(digits){ // springt an die erste Ziffer, klettert an ihren Balken hoch, oben von Zahl zu Zahl und an der letzten wieder herunter
     const p=active('eichhorn');if(p<0)return;
     const links=app.rueck('eichhorn'),d=links?-1:1,z=1.3,col={r:'#c4622f',d:'#8f3e1e',w:'#fff0d8',k:INK,n:'#7a4a24'};
     const da=[0,1,2,3].filter(i=>digits[i]);if(!da.length)return;if(links)da.reverse();

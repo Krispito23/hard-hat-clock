@@ -89,7 +89,7 @@ export function addCrane(app){
       const up=tilted(job.i),cy=y+mix(12,up?27:12,lock);
       app.g.strokeStyle='#ffd27a';
       if(lock<.5){line(x,y+1,x-12,cy-5,.8);line(x,y+1,x+12,cy-5,.8)}
-      beam(x,cy,up?-Math.PI/2*lock:0,job.i,lock);
+      beam(x,cy,up?-Math.PI/2*lock:0);
     }
     app.g.restore();
   }

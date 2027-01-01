@@ -30,10 +30,10 @@ export function addClock(app){
     voegelSitzen('tauben',T,plan,t);
     baum(T);
     mitteZeichnen(T,teil);
-    fledermaus(T,digits);eule(T,digits);eichhorn(T,digits);
+    fledermaus(T,digits);eule(digits);eichhorn(digits);
     app.erweiterungen();
     rohrbogen();boards(T);
-    solar(T);fass();sensorAmpel();
+    solar();fass();sensorAmpel();
     schneemann();
     kerzen(T);festSchmuck(T);
     voegelSitzen('spatzen',T,plan,t);
@@ -54,7 +54,7 @@ export function addClock(app){
     ps.forEach(ladder);
     for(let lane=2;lane>=0;lane--)ps.forEach((p,i)=>{
       if(plan.jobs[i].lane!==lane)return;
-      if(p.carrying)beam(p.lx,p.ly,p.angle,plan.jobs[i].i,p.lock);
+      if(p.carrying)beam(p.lx,p.ly,p.angle);
       worker(p);
     });
   }

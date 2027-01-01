@@ -8,6 +8,7 @@ export function addCore(app,root){
   // D enthält die Anzeigewerte. In Home Assistant kommen sie von dort, sonst sind es Beispiele.
   const D={schnee:false,wetter:null,warnung:null,ampel:null,regen:null,sonne:null,windkmh:null,temp:null,schild:null,tafeln:[],tonnen:[],tonnenTage:-1,tage:{}};
   const wert=id=>app.probe?null:id; // Beispieldaten haben keine Entität
-  const komma=n=>n.toLocaleString(app.LG,{maximumFractionDigits:1});
+  let zahl=null,zahlLG='';
+  const komma=n=>{if(zahlLG!==app.LG){zahlLG=app.LG;zahl=new Intl.NumberFormat(app.LG,{maximumFractionDigits:1})}return zahl.format(n)};
   Object.assign(app,{root,$,mitKalender,D,wert,komma});
 }
