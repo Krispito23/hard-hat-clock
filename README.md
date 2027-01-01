@@ -26,7 +26,7 @@ I saw the SegmentCrew project on Instagram and wanted it as a screensaver for Ho
 - **Rain barrel, solar panel, windsock and thermometer**, each driven by a sensor you choose. Without a sensor they are not there.
 - **Signs** for any entity you like, **waste bins** a few days before collection, and **weather warnings**.
 - **Surprises**: balloon, cat, helicopter, a UFO that has plans for the cat, and more. Each one can be switched off. They wait until the crew has finished rebuilding the clock.
-- **A building shell** in the background that grows by one storey every month. In December it gets its topping-out wreath, on January 1 it starts over.
+- **A building shell** in the background that grows a little every day and by one storey every month. On January 1 it starts over.
 - **Traffic light** for any sensor, with your own limits for yellow and red.
 - **Three modes**: everything, no surprises, or no animation at all.
 - **Seasonal decoration** for Christmas, Easter, May Day and Halloween, with one switch for all of it.
@@ -120,7 +120,8 @@ banner_date: "2027-07-10"
 | `weather_entity` | weather entity for sky, sign and forecast | |
 | `calendars` | list of `entity`, `name`, `color` | |
 | `rain_entity` | rain today or a total counter. The barrel shows the rain of today and is full at 20 mm | no barrel |
-| `solar_entity` | W/m², lux or sunshine hours | no panel |
+| `solar_entity` | the unit decides what the panel shows: W or kW is the current power, W/m² or lux is counted as sunshine hours, h or min is shown as sunshine hours, kWh as yield | no panel |
+| `solar_yield_entity` | today's yield (Wh, kWh), shown in the evening once the system stops delivering | |
 | `wind_entity` | wind sensor or weather entity | wind of the weather entity |
 | `temperature_entity` | outdoor temperature, shown with the high and low of the day | no thermometer |
 | `temperature_minmax` | `false` hides the whole thermometer, even if a sensor is selected | `true` |
@@ -150,7 +151,7 @@ banner_date: "2027-07-10"
 
 - `normal`: everything moves, and a surprise comes by now and then.
 - `minimal`: the workers keep rebuilding the clock every minute, but there are no surprises.
-- `minimal_plus`: only the clock and your sensors. The digits change without workers and nothing moves.
+- `minimal_plus`: only the clock with two dots in the middle and your sensors. The digits change without workers and nothing moves.
 
 Calendar, signs, bins and seasonal decoration stay in every mode.
 
@@ -184,7 +185,7 @@ Up to four signs hang on the site at a time. You can list more, for example if s
 
 ### Waste bins
 
-The bins stand on the platform from five days before the collection until noon of that day. `bin_days` changes the number of days. There are three ways to get the dates:
+The bins stand on the platform from five days before the collection until noon of that day. `bin_days` changes the number of days. Bins for different collection days are shown together, each day with its own sign, as far as there is room. There are three ways to get the dates:
 
 - **Calendar**: choose one or more calendars in `bin_calendars`. That can be the calendar of [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) or your family calendar. Organic, paper, recycling, trash and glass are recognized by their usual English and German names.
 - **ICS file**: add it to Home Assistant as a calendar first, with *Waste Collection Schedule* or the *Remote calendar* integration, then choose that calendar.
@@ -225,7 +226,7 @@ window.hardHatClockPlugins.push({
   },
   draw(hass, api, config) {                // extra drawing on the site, behind signs and bins
     const v = api.view;                    // left, right, ground, craneX, craneY, landscape, phone, night (0 to 1), snow, time, binSignRight
-    api.box(v.right - 20, v.ground - 30, 12, 30, '#b08d62');   // x, y, width, height. Also api.disc(x, y, radius, color)
+    api.box(v.right - 20, v.ground - 30, 12, 30, '#b08d62');   // x, y, width, height. Also api.disc(x, y, radius, color) and api.image(canvas, x, y, width, height)
     api.tap('sensor.door', v.right - 20, v.ground - 30, 12, 30);
   }
 });
@@ -233,7 +234,7 @@ window.hardHatClockPlugins.push({
 
 ## Deutsch
 
-Eine animierte Baustelle als Karte für Home Assistant: Kleine Bauarbeiter bauen jede Minute die Uhr um, darunter steht der Kalender. Wetter, Regentonne, Solarpanel, Windhose, Thermometer, Schilder und Mülltonnen richten sich nach den Entitäten, die du in den Einstellungen der Karte auswählst. Ab und zu kommen Überraschungen vorbei, vom Heißluftballon bis zu Eichhörnchen, Fuchs und Eule. Jede lässt sich abwählen. Im Hintergrund wächst ein Rohbau: jeden Monat ein Stockwerk, im Dezember ist Richtfest, am 1. Januar beginnt er von vorn. Die Oberfläche ist auf Deutsch, wenn Home Assistant auf Deutsch steht. Im Vorführmodus (Einstellungen der Karte, *Darstellung*) erscheinen Knöpfe, mit denen du Umbau, Überraschungen, Himmel und Zeitraffer sofort ansehen kannst.
+Eine animierte Baustelle als Karte für Home Assistant: Kleine Bauarbeiter bauen jede Minute die Uhr um, darunter steht der Kalender. Wetter, Regentonne, Solarpanel, Windhose, Thermometer, Schilder und Mülltonnen richten sich nach den Entitäten, die du in den Einstellungen der Karte auswählst. Ab und zu kommen Überraschungen vorbei, vom Heißluftballon bis zu Eichhörnchen, Fuchs und Eule. Jede lässt sich abwählen. Im Hintergrund wächst ein Rohbau: jeden Tag ein Stück, jeden Monat ein Stockwerk, am 1. Januar beginnt er von vorn. Die Oberfläche ist auf Deutsch, wenn Home Assistant auf Deutsch steht. Im Vorführmodus (Einstellungen der Karte, *Darstellung*) erscheinen Knöpfe, mit denen du Umbau, Überraschungen, Himmel und Zeitraffer sofort ansehen kannst.
 
 ### Schritt 1: Karte installieren
 
@@ -280,9 +281,13 @@ Unter *Uhr und Überraschungen* wählst du, wie viel los ist:
 
 - **Normal**: Alles bewegt sich, ab und zu kommt eine Überraschung.
 - **Minimal**: Die Arbeiter bauen die Uhr weiter jede Minute um, aber es gibt keine Überraschungen.
-- **Minimal plus**: nur Uhr und Sensoren. Die Ziffern wechseln ohne Arbeiter und nichts bewegt sich.
+- **Minimal plus**: nur die Uhr mit zwei Punkten in der Mitte und deine Sensoren. Die Ziffern wechseln ohne Arbeiter und nichts bewegt sich.
 
 Kalender, Schilder, Mülltonnen und saisonale Deko bleiben immer.
+
+### Solarpanel
+
+Der Sensor bestimmt, was am Panel steht. Mit der Leistung deiner Solaranlage (W oder kW) siehst du, was sie gerade liefert, und die Zellen leuchten entsprechend hell. Wählst du dazu den Ertrag des Tages (kWh), steht er abends da. Aus einem Strahlungssensor (W/m² oder Lux) zählt die Karte die Sonnenstunden von heute, fertige Sonnenstunden übernimmt sie.
 
 ### Ampel und Rohbau
 

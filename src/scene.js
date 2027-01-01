@@ -297,25 +297,26 @@ function houses(seed,l,r,yMin,yVar,bottom,color,dim,wins){
     x+=w+Math.floor(hash(n+5)*3)*2;
   }
 }
+function mast(x,y,bis,c){ // Gitterturm des großen Krans
+  [[.7,pal.rand],[0,c]].forEach(([o,f])=>{
+    g.strokeStyle=f;for(let q=y+8;q<bis;q+=8)line(x-3,q,x+3.5,q-8,.9+2*o),line(x+3.5,q,x-3,q-8,.9+2*o);
+    box(x-4.4-o,y-o,2+2*o,bis-y+2*o,f);box(x+2.9-o,y-o,2+2*o,bis-y+2*o,f);
+  });
+}
 function crane(x,y,c,lamp){
   // Turm und Ausleger als Gitter mit dunklem Rand, die Laufkatze wandert langsam
   const e=x+craneLen(),a=x-32,teil=(o,f)=>{ // o: Rand
     const b=(p,q,w,h)=>box(p-o,q-o,w+2*o,h+2*o,f),z=(p,q,r,t,w)=>line(p,q,r,t,w+2*o);g.strokeStyle=f;
-    for(let q=y+8;q<225;q+=8)z(x-3,q,x+3.5,q-8,.9),z(x+3.5,q,x-3,q-8,.9);
     for(let p=a;p<e-4;p+=6)z(p,y-1,p+3,y-5,.9),z(p+3,y-5,p+6,y-1,.9);
-    b(x-4.4,y,2,225-y);b(x+2.9,y,2,225-y);b(a,y-1.2,e-a,1.7);b(a,y-6.3,e-a,1.7);
+    b(a,y-1.2,e-a,1.7);b(a,y-6.3,e-a,1.7);
     b(x-1.2,y-22,2.4,20);z(x,y-21,a+3,y-5,.8);z(x,y-21,x+105,y-5,.8);b(x-5,y,14,9);
   };
-  teil(.7,pal.rand);teil(0,c);
+  mast(x,y,225,c);teil(.7,pal.rand);teil(0,c);
   box(a+1.4,y-.6,16.2,9.8,pal.rand);box(a+2,y,15,8.6,pal.last);box(a+7,y,.7,8.6,pal.rand);box(a+12,y,.7,8.6,pal.rand);
   box(x+3,y+2,5,4,lamp?'#ffcf7a':'#dff3ff');
   if(!lamp)return;
   const k=wide()?1.6:1; // nachts rote Warnlichter an der Spitze und am Ende des Auslegers, auf dem Tablet größer
   [[x,y-23.4],[e-1.4,y-7.6]].forEach(q=>{disc(q[0],q[1],5*k,'rgba(255,60,50,.16)');disc(q[0],q[1],2.9*k,'rgba(255,60,50,.32)');box(q[0]-1.2*k,q[1]-1.2*k,2.4*k,2.4*k,'#ff5a4a')});
-  if(schmal())return; // Handy hochkant: Dort hängen die Schilder vor dem Strahler
-  const sx=wide()?150:160,sy=y+2.5,v=g.createLinearGradient(0,oy+sy*S,0,oy+224*S);v.addColorStop(0,'rgba(255,236,180,.42)');v.addColorStop(1,'rgba(255,236,180,.05)');
-  path([[sx-1.8,sy],[sx+1.8,sy],[sx+78,224],[sx-78,224]]);g.fillStyle=v;g.fill();
-  box(sx-3.8,y+.6,7.6,3.6,pal.rand);box(sx-3,y+2,6,1.8,'#fff3c4');
 }
 function scenery(){
   const ms=skyTime(),now=Date.now(),zug=still?0:now,key=lapse?Math.floor(now/60):mode+'/'+Math.floor((now+7500)/15000)+'/'+(active('fahrrad')>=0);
@@ -384,7 +385,8 @@ function scenery(){
   for(let x=Math.floor(l/16)*16;x<r;x+=16)for(let k=0;k<4;k++)box(x+3-k,228+k,8,1,pal.stripe);
   // Werkzeugkiste und Leitkegel
   const px=polX()+5;box(px+22,217,14,8,'#b4502c');box(px+22,217,14,2,'#d8743c');box(px+27,215,4,2,'#7c3520');box(px+28,220,2,2,'#ffd27a');
-  if(!(D.tonnen.length&&!wide()))[0,12,24].forEach(d=>{const x=(!shell()?269:Math.max(269,Math.min(304,r-31)))+d;box(x-5,223,10,2,'#c4511f');box(x-3,219,6,4,'#ff7a2e');box(x-2,217,4,2,'#fff');box(x-1,214,2,3,'#ff7a2e')});
+  const tp=tonnenPlan(),bis=tp?wide()?tp.tage[0].x-8:-999:999; // die Leitkegel machen den Tonnen Platz
+  [0,12,24].forEach(d=>{const x=(!shell()?269:Math.max(269,Math.min(304,r-31)))+d;if(x>bis)return;box(x-5,223,10,2,'#c4511f');box(x-3,219,6,4,'#ff7a2e');box(x-2,217,4,2,'#fff');box(x-1,214,2,3,'#ff7a2e')});
   // Unbeleuchtete Segmente
   g.fillStyle=pal.ghost;
   ORIGIN.forEach(o=>BARS.forEach(v=>{path(v.map(p=>[o+p[0],65+p[1]]));g.fill()}));
@@ -393,7 +395,7 @@ function scenery(){
 
 // ---------- Tafeln: Schilder, Warnung. Dazu Wetter auf dem Hochhaus und Mülltonnen ----------
 // D enthält die Anzeigewerte. In Home Assistant kommen sie von dort, sonst sind es Beispiele.
-const D={schnee:false,wetter:null,warnung:null,ampel:null,regen:null,sonne:null,windkmh:null,temp:null,schild:null,tafeln:[],tonnen:[],tonnenTage:-1,tonnenText:'',tage:{}};
+const D={schnee:false,wetter:null,warnung:null,ampel:null,regen:null,sonne:null,windkmh:null,temp:null,schild:null,tafeln:[],tonnen:[],tonnenTage:-1,tage:{}};
 const FONT='"Trebuchet MS","Avenir Next",system-ui,sans-serif';
 const GREY='#8fa0b3';
 const wide=()=>extra>=68&&!isTall();
@@ -450,8 +452,8 @@ function hochhaus(l){
   box(x,y,w,h,INK);box(x+1.2,y+1.2,w-2.4,h-2.4,'#ff8a3c');box(x+2.4,y+2.4,w-4.8,h-4.8,'#0c1226');
   neon(T2[0],T2[1]?y+18:y+25,(T2[1]?17:19)*Math.max(.75,k),T2[2]);if(T2[1])neon(T2[1],y+31.5,11.5,'#59e6ff');
 }
-function unterbau(bot){ // Hochhaus und Rohbau stehen unten auf der Straße und gehen unter der Plattform weiter
-  g.save();g.beginPath();g.rect(0,oy+225*S,W,HP);g.clip();rohbau(skyTime(),bot);g.restore();
+function unterbau(bot){ // Hochhaus, Rohbau und Kran stehen unten auf der Straße und gehen unter der Plattform weiter
+  g.save();g.beginPath();g.rect(0,oy+225*S,W,HP);g.clip();rohbau(skyTime(),bot);mast(craneX(),craneY(),bot+8,pal.crane);g.restore();
   if(TURM){
     const {x,w,wand,dunkel}=TURM,k=w/88;
     box(x+7*k,225,w-14*k,bot-225,wand);
@@ -517,20 +519,50 @@ function boards(T){
     g.globalAlpha=1;
   }
   const alt=tonnenRechts;tonnenLinks=999;tonnenRechts=-999;tonneX=null;
-  if(D.tonnen.length){
-    const n=D.tonnen.length,rand=!big&&turm(),x0=tonnenAb(),u=unit(),platz=big?1e9:(80+extra)*S-6*DPR;
-    D.tonnen.forEach((b,i)=>{bin(x0+i*22,b.farbe,b.deckel);zielE(b.id,x0+i*22-1,197,21,27)});
-    const zz=big&&n<2?[D.tonnenText]:[D.tonnenText.split(': ')[0]+':',kurz(D.tonnenText.split(': ').slice(1).join(': '),n>2&&!big&&!rand)],f=8*u,ho=1+9.8*zz.length;g.font='700 '+f+'px '+FONT;
-    if(!big&&n>2&&g.measureText(zz[1]).width*.75>platz-4*u)zz[1]=n+(deutsch?' Tonnen':' bins'); // zu lang fürs Handy
-    const w=Math.min(platz,Math.max.apply(0,zz.map(q=>g.measureText(q).width))+8*u),mid=Math.max(big||rand?w/2+4*DPR:ox+239*S+w/2,Math.min(W-w/2-4*DPR,ox+(x0+n*11-2)*S)),Y=oy+192*S-(ho+2)*u;
-    g.fillStyle=INK;g.fillRect(mid-w/2-u,Y-u,w+2*u,(ho+2)*u);g.fillStyle='#ffd23f';g.fillRect(mid-w/2,Y,w,ho*u);
-    zz.forEach((q,i)=>label(q,mid,Y+(8.4+i*9.4)*u,f,INK,'center',700,w-4*u));ziel(D.tonnen[0].id,mid-w/2,Y,w,ho*u);tonnenLinks=(mid-w/2-ox)/S;tonnenRechts=(mid+w/2-ox)/S;tonneX=x0;
+  const q=tonnenPlan();
+  if(q){
+    const u=unit(),f=8*u,ho=1+9.8*q.zeilen,Y=oy+192*S-(ho+2)*u;
+    q.tage.forEach(d=>{
+      d.tonnen.forEach((b,i)=>{bin(d.x+i*22,b.farbe,b.deckel);zielE(b.id,d.x+i*22-1,197,21,27)});
+      const X=ox+d.l*S,w=d.w*S;g.fillStyle=INK;g.fillRect(X-u,Y-u,w+2*u,(ho+2)*u);g.fillStyle='#ffd23f';g.fillRect(X,Y,w,ho*u);
+      d.text.forEach((t,i)=>label(t,X+w/2,Y+(8.4+i*9.4)*u,f,INK,'center',700,w-4*u));ziel(d.tonnen[0].id,X,Y,w,ho*u);
+    });
+    const z=q.tage[q.tage.length-1];tonnenLinks=q.tage[0].l;tonnenRechts=z.l+z.w;tonneX=q.tage[0].x;
   }
   if(abs(alt-tonnenRechts)>1)dirty=true; // Erweiterungen richten sich danach
 }
 let tonnenLinks=999,tonnenRechts=-999,tonneX=null;
 const kurz=(q,eng)=>/ \+ /.test(q)?(eng?q.replace(/restmüll/ig,'Rest'):q).replace(/ ?tonne| bin\b/ig,''):q; // mehrere Tonnen teilen sich eine Zeile
-const tonnenAb=()=>{const n=D.tonnen.length;return wide()?322+extra*.36-n*11:turm()?Math.min(318+extra*.5-n*11,316+extra-n*22):n>2?312-n*22:284-n*22}; // linke Kante der ersten Tonne
+const tagName=n=>{ // heute und morgen in Worten, bis sechs Tage vorher der Wochentag, der ist dann eindeutig
+  if(n<2)return n?TX.morgen:TX.heute;if(n>6)return TX.inTagen(n);
+  const t=plus(heuteAb(),n).toLocaleDateString(LG,{weekday:'long'});return t.charAt(0).toUpperCase()+t.slice(1);
+};
+// Wo Tonnen und Schilder stehen, in Einheiten der Szene. Jeder Abholtag bekommt sein eigenes Schild, es erscheinen so viele Tage, wie Platz haben
+let planMerk=['',null];
+function tonnenPlan(){
+  if(!D.tonnen.length)return null;
+  const key=[+heuteAb(),extra,S,W,LG,shell(),D.tonnen.map(t=>t.name+t.tage+t.farbe)].join();if(planMerk[0]===key)return planMerk[1];
+  const k=unit()/S,big=wide(),eng=turm()&&!big,rand=big||turm(),re=320+extra-4,eins=big?1e9:rand?320+2*extra-8:80+extra-4,mehr=big?re-(shell()?300:238):k>1.6?re-302:(re+extra)*.47+12; // Platz für einen oder mehrere Tage
+  let tage=[];D.tonnen.forEach(t=>{const l=tage[tage.length-1];if(l&&l.n===t.tage)l.tonnen.push(t);else tage.push({n:t.tage,tonnen:[t]})});
+  g.save();g.font='700 '+8*unit()+'px '+FONT;
+  const messen=viele=>tage.forEach(d=>{
+    const namen=d.tonnen.map(t=>t.name).join(' + '),n=d.tonnen.length;
+    d.text=big&&!viele&&n<2?[tagName(d.n)+': '+namen]:[tagName(d.n),kurz(namen,viele||n>2&&!rand)];
+    if(!big&&n>2&&g.measureText(d.text[1]).width*.75/S>(viele?mehr:eins))d.text[1]=n+(deutsch?' Tonnen':' bins'); // zu lang fürs Handy
+    d.w=Math.max(...d.text.map(t=>g.measureText(t).width))/S+7*k;d.min=Math.max(d.w*.74,n*22-2);
+  });
+  const luft=4*k,summe=m=>tage.reduce((a,d)=>a+d[m],0)+luft*(tage.length-1);
+  messen(tage.length>1);
+  while(tage.length>1&&summe('min')>mehr)tage.pop();
+  if(tage.length<2)messen(false);
+  g.restore();
+  const platz=tage.length>1?mehr:eins,zu=summe('w')-platz;if(zu>0){const m=summe('min'),v=tage.length>1?Math.max(0,(platz-m)/(platz+zu-m)):0;tage.forEach(d=>{d.w=tage.length>1?d.min+(d.w-d.min)*v:platz})}
+  // Schilder nebeneinander, die Tonnen stehen mittig darunter
+  const B=summe('w'),n=D.tonnen.length,mitte=big?322+extra*.36:tage.length>1?re-B/2:(eng?Math.min(318+extra*.5-n*11,316+extra-n*22):n>2?312-n*22:284-n*22)+n*11-2;
+  let l=Math.min(re-(big&&tage.length===2?16:0)-B,mitte-B/2);if(tage.length>1)l=Math.max(l,re-platz);else if(!rand)l=Math.max(239,l);
+  tage.forEach(d=>{d.l=l;const m=d.tonnen.length*22-4;d.x=Math.min(tage.length>1?l+d.w/2-m/2:mitte-m/2,re-m-1);l+=d.w+luft});
+  return (planMerk=[key,{tage,zeilen:tage[0].text.length}])[1];
+}
 const GRAU='#3b4654',WARN={1:'#ffd23f',2:'#ff9a2e',3:'#ff4b3a',4:'#b04be0'};
 function warnung(X,Y,u){
   const w=D.warnung;
@@ -765,6 +797,7 @@ function sitzt(t,art,f,muede){ // art: 'isst', 'schlaeft' oder 'wach' ohne Popco
 const TVX=64,TVAUF=15300,TVAB=20200;
 function tvLage(){ // [was, Zeit in ms] oder leer
   if(mode===2)return ['isst',0]; // Vorführung am Abend
+  if(still)return null; // in „Minimal plus“ steht er einfach da
   const jetzt=skyTime(),d=new Date(jetzt),h=d.getHours(),p=jetzt-new Date(d.getFullYear(),d.getMonth(),d.getDate(),h).getTime()-32000,ruck=calm||lapse||mode; // zur vollen Stunde wechselt erst noch die Mitte
   if(h===18&&p<TVAUF&&!ruck)return p<0?null:['auf',p];
   if(h===6&&p<TVAB&&!ruck)return p<0?['schlaeft',0]:['ab',p];
@@ -825,33 +858,30 @@ function fernsehabend(T,lage){
   if(zu&&!jubel)schnarcht(13,nass()?172:194);
 }
 
-// ---------- Rohbau weit hinten in der Stadt: jeden Monat ein Stockwerk, im Dezember Richtfest, am 1. Januar von vorn ----------
+// ---------- Rohbau weit hinten in der Stadt: jeden Tag ein Stück, jeden Monat ein Stockwerk, am 1. Januar von vorn ----------
 // Er steht unten auf der Straße, die Plattform verdeckt ihn zum Teil. Gezeichnet wird er mit der Stadt, er bewegt sich nicht.
 function rohbau(ms,bot){
   if(!shell())return;
-  const n=new Date(ms).getMonth()+1,richt=n===12,H=3.3,x=257,w=33,top=224-n*H,nacht=Math.min(1,pal.win);
+  const d=new Date(ms),n=d.getMonth()+1,f=d.getDate()/new Date(d.getFullYear(),n,0).getDate(),H=3.3,x=257,w=33,top=224-n*H,nacht=Math.min(1,pal.win);
   const F=(a,b)=>{const c=q=>[1,3,5].map(i=>parseInt(q.substr(i,2),16)),m=[0,1,2].map(i=>mix(c(a)[i],c(b)[i],nacht));return blend(m,pal.raw.far,.3)}; // Farbe am Tag und bei Nacht, im Dunst
-  const beton=F('#c3cacf','#4d586b'),stuetze=F('#8f98a1','#3c4758'),innen=F('#5a6b7d','#141c30'),wandF=F('#dcb88f','#5d4a46'),glas=F('#7fb0cc','#1b2438'),eisen=F('#a85a32','#6a4436'),holz=F('#c99455','#7a5e42'),kran=F('#f0b429','#6d5630');
-  // Kran dahinter
+  const beton=F('#c3cacf','#4d586b'),stuetze=F('#8f98a1','#3c4758'),innen=F('#5a6b7d','#141c30'),wandF=F('#dcb88f','#5d4a46'),glas=F('#7fb0cc','#1b2438'),eisen=F('#a85a32','#6a4436'),kran=F('#f0b429','#6d5630');
+  // Kran dahinter, nachts mit roten Warnlichtern
   const kx=x+w+4.5,ky=224-12*H-10;
   box(kx-1,ky,2,bot-ky,kran);for(let y=ky+3;y<bot;y+=4)box(kx-.4,y,.8,2.2,F('#a87a1c','#3f3426'));
   box(x-2,ky,w+13,1.4,kran);box(kx-.6,ky-4,1.2,4,kran);box(kx+3.5,ky+1,3.5,3,stuetze);box(kx-2.6,ky+1.4,2.2,2.6,stuetze);
   g.strokeStyle=kran;line(kx,ky-4,x+6,ky,.5);line(kx,ky-4,kx+7,ky,.5);
-  box(x+9.8,ky+1.4,.5,richt?3:5,stuetze);box(x+8.8,ky+(richt?4.4:6.4),2.5,1.4,stuetze);
-  for(let k=n-1,y=top;y<bot;k--,y+=H){
-    const fertig=k<n-3; // unten schon Wände und Fenster, oben noch Rohbau
-    box(x,y,w,H+.1,fertig?wandF:innen);
-    if(fertig)for(let i=0;i<7;i++)box(x+2.2+i*4.35,y+1.3,2.5,1.4,glas);
-    else for(let i=0;i<6;i++)box(x+i*(w-1.4)/5,y,1.4,H,stuetze);
-    box(x-.7,y,w+1.4,.9,beton);
-  }
-  if(richt){ // Dachstuhl und Richtkranz
-    const X=x+w/2+4;
-    box(x,top-.8,w,.9,holz);for(let i=0;i<8;i++)box(x+1.4+i*4.2,top-3,.8,2.6,holz);box(x,top-3.4,w,.8,holz);
-    box(X-.4,top-8.4,.8,5.4,INK);['#ff5a4a','#ffd23f','#59c8ff','#ff8af0'].forEach((c,i)=>box(X-2.6+i*1.5,top-7.4,.8,3+i%2,F(c,c)));box(X-3.6,top-8.6,7.2,1.8,F('#4fae4a','#2f6a38'));box(X-1.4,top-10,2.8,1.6,F('#4fae4a','#2f6a38'));
-  }else for(let i=0;i<9;i++)box(x+1+i*(w-2.6)/8,top-1.8-i%3*.5,.5,1.8+i%3*.5,eisen); // Bewehrung für das nächste Stockwerk
-  if(D.schnee&&!lapse&&!richt)box(x-.7,top-.6,w+1.4,.9,'#e8eef6');
-  if(nacht>.3){disc(x+8,top+1.8,4,'rgba(255,205,110,.22)');box(x+7.3,top+1.3,1.4,1.2,'#ffe0a0')} // eine Baulampe im obersten Stockwerk
+  box(x+9.8,ky+1.4,.5,3.4,stuetze);box(x+8.8,ky+4.8,2.5,1.4,stuetze);
+  if(pal.win>.6)[[kx,ky-4.4],[x-1.4,ky-.4]].forEach(q=>{disc(q[0],q[1],3.2,'rgba(255,60,50,.18)');disc(q[0],q[1],1.8,'rgba(255,60,50,.34)');box(q[0]-.75,q[1]-.75,1.5,1.5,'#ff5a4a')});
+  // fertige Stockwerke
+  for(let y=top+H;y<bot;y+=H){box(x,y,w,H+.1,wandF);for(let i=0;i<7;i++)box(x+2.2+i*4.35,y+1.3,2.5,1.4,glas);box(x-.7,y,w+1.4,.9,beton)}
+  // Stockwerk dieses Monats: erst wachsen die Stützen, dann die Decke, danach kommen Wand und Fenster
+  const st=Math.min(1,f/.4)*6,de=Math.min(1,Math.max(0,(f-.4)/.2)),wa=Math.max(0,(f-.6)/.4)*7;
+  if(de>0)box(x,top,w*de,H,innen);
+  for(let i=0;i<6;i++){const h=(H-.4)*Math.min(1,Math.max(0,st-i));if(h>0){box(x+i*(w-1.4)/5,top+H-h,1.4,h,stuetze);if(!de)box(x+.45+i*(w-1.4)/5,top+H-h-1.3,.5,1.3,eisen)}}
+  for(let i=0;i<7;i++){const q=Math.min(1,wa-i);if(q>.02){const l=x+i*w/7;box(l,top+H-(H*q),w/7+.1,H*q+.1,wandF);if(q>.99)box(x+2.2+i*4.35,top+1.3,2.5,1.4,glas)}}
+  if(de>0)box(x-.7,top,(w+1.4)*de,.9,beton);
+  if(de>=1&&f<1)for(let i=0;i<9;i++)box(x+1+i*(w-2.6)/8,top-1.8-i%3*.5,.5,1.8+i%3*.5,eisen); // Bewehrung für das nächste Stockwerk
+  if(D.schnee&&!lapse)box(x-.7,(de>=1?top:top+H)-.6,w+1.4,.9,'#e8eef6');
 }
 // ---------- Ampel auf der Plattform: zeigt einen Sensor mit eigenen Grenzen. Nur im Querformat ist dafür Platz ----------
 const LAMPEN=[['#ff4b3a','#5a2320','rgba(255,75,58,.28)','#ff8a7a'],['#ffcf3a','#574a1e','rgba(255,207,58,.28)','#ffd23f'],['#4be07a','#1f4a30','rgba(75,224,122,.28)','#7be39a']];
@@ -1470,7 +1500,7 @@ function ampel(ms){ // zwei Lampen blinken im Sekundentakt wie ein Doppelpunkt, 
     box(GX-10,y-12,20,2.4,INK);
   });
 }
-function punkte(ms){ // blinkender Doppelpunkt wie bei einer normalen Digitaluhr
+function punkte(ms){ // blinkender Doppelpunkt wie bei einer normalen Digitaluhr, in „Minimal plus“ steht er fest
   const v=[94,126].map(y=>[[GX-5,y],[GX+5,y],[GX+5,y+10],[GX-5,y+10]]);
   if(calm||ms%1000<520)bars(v);else{g.fillStyle=pal.ghost;v.forEach(q=>{path(q);g.fill()})}
 }
@@ -1509,14 +1539,16 @@ const mitteFluessig=T=>{ // hier lohnen sich alle Bilder, sonst reichen zwölf j
 };
 
 // ---------- Regentonne: zeigt den Regen von heute ----------
+function rohrbogen(){ // kurzer Bogen vom Fallrohr an der Hauswand in die Tonne, läuft hinter den Schildern
+  if(!D.regen||!TURM)return;
+  const o=orte(),x=o.t;
+  const a=o.links?wand()+.2:x-1.6,b=o.links?x+1.6:wand()-.2;
+  box(a-.8,182.2,b-a+1.6,4.8,INK);box(x-2.4,182.2,4.8,7,INK);box(a,183,b-a,3.2,ROHR);box(a,185.2,b-a,1,ROHR2);box(x-1.6,184,3.2,4.4,ROHR);box(x-2,186.8,4,1.8,ROHR2);
+}
 function fass(){
   const r=D.regen;if(!r)return;
   
   const o=orte(),x=o.t,oben=194,t=calm?0:Date.now(),v=r.heute<.1?0:Math.max(.07,Math.min(1,r.stand)),leer=!v,giesst=nass()&&!calm;
-  if(TURM){ // kurzer Bogen vom Fallrohr an der Hauswand in die Tonne
-    const a=o.links?wand()+.2:x-1.6,b=o.links?x+1.6:wand()-.2;
-    box(a-.8,182.2,b-a+1.6,4.8,INK);box(x-2.4,182.2,4.8,7,INK);box(a,183,b-a,3.2,ROHR);box(a,185.2,b-a,1,ROHR2);box(x-1.6,184,3.2,4.4,ROHR);box(x-2,186.8,4,1.8,ROHR2);
-  }
   // Runde Tonne: Zeile für Zeile, in der Mitte am breitesten
   const breit=y=>10.2+2.6*(1-Math.pow((y-209)/15,2));
   for(let y=oben;y<224;y+=1.5){const w=breit(y+.75);box(x-w-1.2,y-.2,2*w+2.4,1.9,INK)}
@@ -1550,7 +1582,7 @@ function fass(){
 const wand=()=>TURM?(TURM.eng?TURM.x+7*TURM.w/88:TURM.x+TURM.w-7*TURM.w/88):0;
 const polX=()=>turm()?39:8; // der Polier rückt neben die Tonne
 function orte(){
-  const links=TURM&&!TURM.eng,frei=D.tonnen.length&&!turm()?tonnenAb()-15.5:999,t=links?wand()+16:Math.min(TURM?wand()-15:219,frei); // bei vielen Tonnen rückt die Regentonne zur Seite
+  const links=TURM&&!TURM.eng,q=links?null:tonnenPlan(),frei=q?Math.min(q.tage[0].x-15.5,q.tage.length>1?q.tage[0].l-4:999):999,t=links?wand()+16:Math.min(TURM?wand()-15:219,frei); // bei vielen Tonnen rückt die Regentonne zur Seite
   return {t,s:links?(t+90<32?t+66:197):t-46,links};
 }
 const wert=id=>probe?null:id; // Beispieldaten haben keine Entität
@@ -1569,25 +1601,35 @@ function fallrohr(){ // läuft an der Hauswand herunter, hinter den Ziffern
   box(x-.8,a-.8,4.8,190-a,INK);box(x,a,3.2,189-a,ROHR);box(TURM.eng?x:x+2.2,a,1,189-a,ROHR2);
   for(let y=a+9;y<180;y+=22)box(x-1,y,5.2,1.6,ROHR2);
 }
+// Solarpanel: am Tag die Leistung, abends der Ertrag des Tages. Ohne Leistungssensor die Sonnenstunden
+const abends=s=>s.el<=0||s.u>0&&D.sonne.watt<1;
+const zeigtErtrag=()=>D.sonne.ertrag!=null&&(D.sonne.watt==null||abends(sun(skyTime())));
+const sonnenQuelle=()=>D.sonne.ertrag!=null&&C.solar_yield_entity&&zeigtErtrag()?C.solar_yield_entity:C.solar_entity||C.solar_yield_entity;
+function sonnenText(){
+  const s=D.sonne;
+  return '☀ '+(s.stunden!=null?komma(s.stunden)+' h':zeigtErtrag()?komma(s.ertrag)+' kWh':s.watt>=1000?komma(s.watt/1000)+' kW':Math.round(s.watt)+' W');
+}
 function werteSchilder(){
-  if(D.sonne!=null)zielE(wert(C.solar_entity),orte().s-19,192,38,32);
+  if(D.sonne!=null)zielE(wert(sonnenQuelle()),orte().s-19,192,38,32);
   if(D.regen)zielE(wert(C.rain_entity),orte().t-14,190,28,34);
   const o=orte();let ende=o.links?0:233;
   if(!o.links&&tonnenLinks<ende+3)ende=tonnenLinks-3;
   if(D.regen&&D.regen.heute>=.1){const e=schildchen(komma(D.regen.heute)+' mm',o.links?wand()+5.4:ende,170.5,'#a9e2ff',o.links?'links':'rechts',1,wert(C.rain_entity));ende=e[0]-2}
-  if(D.sonne!=null)schildchen('☀ '+komma(D.sonne)+' h',o.links?o.s:Math.min(o.s+18,ende),170.5,'#ffe27a',o.links?'':'rechts',1,wert(C.solar_entity));
+  if(D.sonne!=null)schildchen(sonnenText(),o.links?D.ampel&&wide()?216:o.s:Math.min(o.s+18,ende),170.5,'#ffe27a',o.links&&!(D.ampel&&wide())?'':'rechts',1,wert(sonnenQuelle()));
 }
 function solar(T){
   if(D.sonne==null)return;
-  const x=orte().s,t=calm?0:Date.now(),s=sun(skyTime()),tag=s.el>0,scheint=tag&&/sunny|partly/.test(lage()),schnee=D.schnee&&!lapse;
-  const cy=203,wi=(tag&&!schnee?s.u:0)*.42,co=Math.cos(wi),si=Math.sin(wi),P=(a,b)=>[x+a*co-b*si,cy+a*si+b*co],feld=(a,b,c,d,f)=>{path([P(a,b),P(c,b),P(c,d),P(a,d)]);g.fillStyle=f;g.fill()};
+  const x=orte().s,t=calm?0:Date.now(),s=sun(skyTime()),tag=s.el>0,schnee=D.schnee&&!lapse,sonnig=tag&&/sunny|partly/.test(lage());
+  const kraft=D.sonne.watt==null||lapse||mode||probe?null:Math.min(1,Math.max(0,D.sonne.watt/D.sonne.spitze)); // wie viel das Panel gerade liefert
+  const scheint=tag&&(kraft==null?sonnig:kraft>.12),hell=!tag?0:kraft==null?sonnig?.8:.3:.15+.85*Math.sqrt(kraft);
+  const cy=203,dreh=tag&&!schnee?s.u:0,wi=dreh*.42,co=Math.cos(wi),si=Math.sin(wi),P=(a,b)=>[x+a*co-b*si,cy+a*si+b*co],feld=(a,b,c,d,f)=>{path([P(a,b),P(c,b),P(c,d),P(a,d)]);g.fillStyle=f;g.fill()};
   box(x-1.8,205,3.6,19,INK);box(x-1,205,2,19,'#8a95a1');box(x-7,221.5,14,2.5,INK);box(x-6,222,12,1.4,'#8a95a1');
   feld(-18,-10,18,10,INK);feld(-17,-9,17,9,'#c3ced8');
-  for(let i=0;i<4;i++)for(let j=0;j<2;j++)feld(-16+i*8.1,-8+j*8.2,-8.6+i*8.1,-.6+j*8.2,scheint?(i+j)%2?'#2b63c4':'#3572da':tag?'#28508f':'#1a2f5c');
-  if(scheint){ // ein Lichtstreif wandert über die Zellen
-    const q=calm?.4:t%5200/2200;
-    if(q<1){g.save();path([P(-17,-9),P(17,-9),P(17,9),P(-17,9)]);g.clip();const m=mix(-26,26,q);path([P(m-3,-9),P(m+3,-9),P(m-3,9),P(m-9,9)]);g.fillStyle='rgba(255,255,255,.6)';g.fill();g.restore()}
-    if(calm||t%5200>2100&&t%5200<2700){const p=P(14,-7);box(p[0]-4,p[1]-.5,8,1,'#fff');box(p[0]-.5,p[1]-4,1,8,'#fff')}
+  for(let i=0;i<4;i++)for(let j=0;j<2;j++)feld(-16+i*8.1,-8+j*8.2,-8.6+i*8.1,-.6+j*8.2,tag?blend([30,62,116],(i+j)%2?[45,108,214]:[58,126,232],hell):'#1a2f5c');
+  if(scheint&&!schnee){ // feste Spiegelung, sie wandert nur mit der Drehung des Panels
+    const m=-dreh*13;g.save();path([P(-17,-9),P(17,-9),P(17,9),P(-17,9)]);g.clip();
+    [[-4,5,.42],[4.5,1.8,.3]].forEach(q=>{const a=m+q[0];path([P(a+3,-9),P(a+3+q[1],-9),P(a-6+q[1],9),P(a-6,9)]);g.fillStyle='rgba(255,255,255,'+q[2]+')';g.fill()});
+    g.restore();
   }
   if(schnee){ // jemand fegt das Panel frei, danach schneit es wieder zu
     const p=t%26000,fegt=p<9000&&!calm,frei=fegt?p/9000:Math.max(0,1-(p-12000)/14000),a=fegt?mix(-17,17,frei):-17,d=fegt?3.6:3.6*(1-frei);
@@ -1849,7 +1891,7 @@ function fenster(T){
     }
     const zwei=(p-FENSTERZEIT/2)/900>hash(c*31+r*7+3)?1:0,name=s.b[zwei],bild=BILDER[name],z=bild[r-((hoehe-bild.length)>>1)],f=z&&z[c];
     if(!f||f==='.')return name==='smiley'&&f==='.'&&!calm&&p%3000<180&&(r-((hoehe-9)>>1))===2&&c>1&&c<7?GLAS.y:'';
-    if(name==='tonne'){const t=D.tonnen[zwei%Math.max(1,D.tonnen.length)]||{farbe:'#7a5230',deckel:'#ffd21f'};return f==='w'?'#c3d0da':blend2(f==='d'?t.deckel:t.farbe)}
+    if(name==='tonne'){const l=D.tonnen.filter(t=>t.tage===D.tonnenTage),t=l[zwei%Math.max(1,l.length)]||{farbe:'#7a5230',deckel:'#ffd21f'};return f==='w'?'#c3d0da':blend2(f==='d'?t.deckel:t.farbe)}
     if(f==='y'&&(name==='torte')&&!calm&&Math.floor(p/220+c)%3===0)return GLAS.o;
     return GLAS[f];
   };
@@ -1944,7 +1986,7 @@ function draw(T,digits,plan,t){
   mitteZeichnen(T,teil);
   fledermaus(T,digits);eule(T,digits);eichhorn(T,digits);
   erweiterungen();
-  boards(T);
+  rohrbogen();boards(T);
   solar(T);fass();sensorAmpel();
   schneemann();
   kerzen(T);festSchmuck(T);
@@ -2173,10 +2215,12 @@ function nachladen(h,zweck,id,lade){ // höchstens alle zehn Minuten, liefert de
   return l.wert;
 }
 const verlauf=(h,id)=>h.callWS({type:'history/history_during_period',start_time:heuteAb().toISOString(),end_time:new Date().toISOString(),entity_ids:[id],significant_changes_only:false,minimal_response:true,no_attributes:true}).then(v=>(v&&v[id])||[]);
-// Sonnenstunden: Zeit seit Mitternacht über 120 W/m² (Grenze der Wetterdienste)
+// Sonnenstunden: Zeit seit Mitternacht, in der mindestens ein Drittel dessen ankommt, was die Sonne bei klarem Himmel in dieser Höhe liefert.
+// So zählt auch die flache Wintersonne. Unter 40 W/m² zählt nichts
+const klar=ms=>{const h=sun(ms).el;return h>0?1080*Math.pow(Math.sin(h*RAD),1.25):0};
 const sonnenzeit=(h,id)=>verlauf(h,id).then(l=>{
-  const grenze=einheit(h.states[id])==='lx'?15000:einheit(h.states[id])==='kW/m²'?.12:120,von=heuteAb()/1000;let n=0;
-  l.forEach((z,i)=>{if(parseFloat(z.s)>=grenze)n+=Math.max(0,(i+1<l.length?l[i+1].lu:Date.now()/1000)-Math.max(von,z.lu))});
+  const u=einheit(h.states[id]),mal=u==='lx'?1/125:u==='klx'?8:u==='kW/m²'?1000:1,von=heuteAb()/1000;let n=0;
+  l.forEach((z,i)=>{if(parseFloat(z.s)*mal>=Math.max(40,klar(z.lu*1000)/3))n+=Math.max(0,(i+1<l.length?l[i+1].lu:Date.now()/1000)-Math.max(von,z.lu))});
   return n/3600;
 });
 const spanne=(h,id)=>verlauf(h,id).then(l=>{const v=l.map(z=>parseFloat(z.s)).filter(x=>!isNaN(x));return v.length?[Math.min.apply(0,v),Math.max.apply(0,v)]:null});
@@ -2195,10 +2239,17 @@ function leseWind(h){
   const id=C.wind_entity||(D.wetter&&C.weather_entity&&h.states[C.weather_entity].attributes.wind_speed!=null?C.weather_entity:''),s=h.states[id],v=s?messwert(h,id):null;D.windQuelle=id;
   return v==null?null:v*(TEMPO[/^weather\./.test(id)?s.attributes.wind_speed_unit:einheit(s)]||1);
 }
-function leseSonne(h){
-  const id=C.solar_entity,s=h.states[id];if(!s)return null;
-  const u=einheit(s),v=messwert(h,id);
-  return u==='h'?v:u==='min'?v==null?null:v/60:nachladen(h,'sonne',id,sonnenzeit);
+const LEISTUNG={W:1,kW:1000,MW:1e6,mW:.001},ENERGIE={Wh:.001,kWh:1,MWh:1000};
+// Höchste Leistung der letzten 30 Tage, danach richtet sich die Helligkeit der Zellen
+const spitze=(h,id)=>h.callWS({type:'recorder/statistics_during_period',start_time:plus(heuteAb(),-30).toISOString(),statistic_ids:[id],period:'day',types:['max']}).then(a=>Math.max.apply(0,((a&&a[id])||[]).map(z=>z.max||0).concat(0))*(LEISTUNG[einheit(h.states[id])]||1));
+function leseSonne(h){ // die Einheit entscheidet: Leistung, Ertrag, Sonnenstunden oder Strahlung
+  const id=C.solar_entity,s=h.states[id],e=h.states[C.solar_yield_entity],u=s?einheit(s):'',v=s?messwert(h,id):null;
+  const kwh=(t,i)=>{const w=t&&ENERGIE[einheit(t)]?messwert(h,i):null;return w==null?null:w*ENERGIE[einheit(t)]};
+  const ertrag=e?kwh(e,C.solar_yield_entity):kwh(s,id);
+  if(LEISTUNG[u]){const w=v==null?null:Math.max(0,v*LEISTUNG[u]);return w==null&&ertrag==null?null:{watt:w,ertrag,spitze:Math.max(100,nachladen(h,'spitze',id,spitze)||800,w||0)}}
+  if(!s||ENERGIE[u])return ertrag==null?null:{watt:null,ertrag};
+  const n=u==='h'?v:u==='min'?v==null?null:v/60:nachladen(h,'sonne',id,sonnenzeit);
+  return n==null?null:{stunden:n};
 }
 function leseTemp(h){
   const id=C.temperature_entity,s=h.states[id],v=s?messwert(h,id):null;if(v==null)return null;
@@ -2215,15 +2266,19 @@ function tageBis(s){ // versteht „in 3 days“, „morgen“, Zahlen und Datum
   return /today|heute/i.test(t)?0:/tomorrow|morgen/i.test(t)?1:999;
 }
 const vorlauf=()=>{const n=parseInt(C.bin_days,10);return n>=0?Math.min(14,n):5};
-function setzeTonnen(l){ // l: [{name,color,tage}]. Nur die nächste Abholung, ab bin_days Tage vorher bis mittags am Abholtag
-  const h=new Date().getHours(),da=l.filter(t=>t.tage>0&&t.tage<=vorlauf()||t.tage===0&&h<12),n=da.length?Math.min.apply(0,da.map(t=>t.tage)):0,jetzt=da.filter(t=>t.tage===n);
-  D.tonnen=jetzt.map(t=>{const f=TONNENFARBE[t.color]||TONNENFARBE.black;return {farbe:f[0],deckel:f[1],id:t.id}});
-  D.tonnenTage=jetzt.length?n:-1;
-  D.tonnenText=jetzt.length?(n===0?TX.heute:n===1?TX.morgen:TX.inTagen(n))+': '+jetzt.map(t=>t.name).join(' + '):'';
+function setzeTonnen(l){ // l: [{name,color,tage}]. Ab bin_days Tage vorher bis mittags am Abholtag, die nächste Abholung zuerst
+  const h=new Date().getHours(),da=l.filter(t=>t.tage>0&&t.tage<=vorlauf()||t.tage===0&&h<12),jetzt=da.map((t,i)=>[t,i]).sort((a,b)=>a[0].tage-b[0].tage||a[1]-b[1]).map(x=>x[0]);
+  D.tonnen=jetzt.map(t=>{const f=TONNENFARBE[t.color]||TONNENFARBE.black;return {farbe:f[0],deckel:f[1],id:t.id,name:t.name,tage:t.tage}});
+  D.tonnenTage=jetzt.length?jetzt[0].tage:-1;
 }
 // Mülltermine aus Kalendern, zum Beispiel von Waste Collection Schedule oder aus einer ICS-Datei.
 // Mit Stichwort je Tonne, ohne eigene Tonnen werden die üblichen Bezeichnungen erkannt
-const MUELL=[[/bio|organic|food|garden|compost/i,'brown','bio'],[/papier|pappe|altpapier|paper|cardboard/i,'blue','papier'],[/gelb|wertstoff|leichtverpack|recycl|plastic|packaging/i,'yellow','gelb'],[/rest(müll|abfall|tonne)|hausmüll|schwarze tonne|residual|general|refuse|rubbish|trash|garbage/i,'black','rest'],[/glas/i,'green','glas']];
+const MUELL=[
+  [/bio|organi[cq]|kompost|food(?! and bev)|garden|compost|lebensmittelabf|speiserest|küchenabf|grün(schnitt|gut|abf)|gartenabf|gft|groente|etensrest|voedselrest|keukenafval|tuinafval|déchets (verts|alimentaires)/i,'brown','bio'],
+  [/papier|pappe|paper|cardboard|kartonage|blaue tonne/i,'blue','papier'],
+  [/gelb|wertstoff|leichtverpack|verpackung|recycl|plasti[ckq]|packaging|kartons\b|cartons\b|emballage|briques|bac jaune|\bpmd\b/i,'yellow','gelb'],
+  [/rest(müll|muell|abfall|tonne|afval)|hausmüll|(schwarze|graue) tonne|residual|general|refuse|rubbish|trash|garbage|ordures|déchets résiduels/i,'black','rest'],
+  [/glas|\bverre\b/i,'green','glas']];
 let muell=[],muellLauf=0; // Termine [{name,tag}]
 function ladeMuell(h){
   const l=[].concat(C.bin_calendars||[]).filter(Boolean),lauf=++muellLauf;if(!l.length){muell=[];return}
@@ -2323,6 +2378,7 @@ function tafel(o){ // allgemeines Schild: Symbol, Wert groß, Name klein
   };
 }
 const API={get g(){return g},get calm(){return calm},label:(...a)=>label(...a),redraw(){dirty=true},hhmm,tag0,plus,two,INK,GRAU,box,disc,tap:zielE,
+  image(b,x,y,w,h){g.imageSmoothingEnabled=false;g.drawImage(b,ox+x*S,oy+y*S,w*S,h*S)},
   get view(){return {left:-extra,right:320+extra,ground:224,craneX:craneX(),craneY:craneY(),landscape:wide(),phone:schmal(),night:pal.win,snow:D.schnee&&!lapse,time:skyTime(),binSignRight:tonnenRechts}}};
 function erweiterungen(){ // eigene Zeichnungen hinter Schildern und Tonnen
   if(probe||!H)return;
@@ -2375,7 +2431,7 @@ function ladeKalender(){
 // ---------- Beispielwerte für Vorschau und demo: true ----------
 function beispiel(){
   const h=heuteAb();
-  D.wetter={lage:'partlycloudy',temp:'12 °C',name:TX.lagen.partlycloudy,grad:12};D.regen={stand:.42,heute:8.4};D.windkmh=22;D.sonne=3.4;D.temp={jetzt:12,min:6,max:14};D.schild=null;D.windQuelle=null;D.ampel={id:null,text:'640 ppm',stufe:2};
+  D.wetter={lage:'partlycloudy',temp:'12 °C',name:TX.lagen.partlycloudy,grad:12};D.regen={stand:.42,heute:8.4};D.windkmh=22;D.sonne={watt:420,ertrag:2.1,spitze:800};D.temp={jetzt:12,min:6,max:14};D.schild=null;D.windQuelle=null;D.ampel={id:null,text:'640 ppm',stufe:2};
   D.tafeln=[[25,'#3ddc6b',tafel({icon:'🔋',gross:'78 %',klein:TX.akku})],[25,'#59c8ff',tafel({icon:'🏠',gross:'21,5 °C'.replace(',',deutsch?',':'.'),klein:TX.wohnen})]];D.warnung=null;
   setzeTonnen([{name:TX.papier,color:'blue',tage:Math.max(1,Math.min(2,vorlauf()))}]);
   setzeVorhersage(['partlycloudy','sunny','cloudy','rainy','sunny','fog','cloudy','rainy'].map((c,k)=>({datetime:plus(h,k),condition:c,temperature:14-k,templow:6-k})));
@@ -2401,7 +2457,7 @@ function sprache(){
 }
 function einstellen(){
   const deko=C.seasonal_decoration; // ein Schalter für alle Feste. Ohne ihn gelten die älteren Einträge christmas_tree und hide: holidays
-  E={mitte:MITTEN[C.center]||'wechsel',takt:{rare:'selten',often:'oft'}[C.frequency]||'normal',deko:deko!==false,baum:deko!=null?deko!==false:C.christmas_tree!==false,aus:[].concat(...(C.hide||[]).map(k=>k==='animals'?WILD:k==='holidays'&&deko!=null?[]:ARTEN[k]||[]),deko===false?['feste']:[]),banner:{text:C.banner_text||'',datum:C.banner_date||''}};
+  E={mitte:C.mode==='minimal_plus'?'punkte':MITTEN[C.center]||'wechsel',takt:{rare:'selten',often:'oft'}[C.frequency]||'normal',deko:deko!==false,baum:deko!=null?deko!==false:C.christmas_tree!==false,aus:[].concat(...(C.hide||[]).map(k=>k==='animals'?WILD:k==='holidays'&&deko!=null?[]:ARTEN[k]||[]),deko===false?['feste']:[]),banner:{text:C.banner_text||'',datum:C.banner_date||''}};
   // Betriebsart: „minimal“ ohne Überraschungen, „minimal_plus“ zusätzlich ohne jede Bewegung. Saisonale Deko bleibt, sie hat ihren eigenen Schalter
   const art=String(C.mode||'').replace('-','_'),wenig=art==='minimal'||art==='minimal_plus';
   if(wenig)E.aus=E.aus.concat(Object.keys(EVENTS));
