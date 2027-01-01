@@ -1,7 +1,7 @@
 // Schnittstelle für Erweiterungen (window.hardHatClockPlugins)
 import {two,tag0,plus} from './util.js';
 import {INK,GRAU} from './canvas.js';
-import {PLUGINS} from './core.js';
+import {PLUGINS,versuche} from './core.js';
 
 export function addExtensions(app){
   const {box,label,skyTime,disc,D,wide,schmal,craneX,craneY,zielE,hhmm}=app;
@@ -10,7 +10,7 @@ export function addExtensions(app){
     get view(){return {left:-app.extra,right:320+app.extra,ground:224,craneX:craneX(),craneY:craneY(),landscape:wide(),phone:schmal(),night:app.pal.win,snow:D.schnee&&!app.lapse,time:skyTime(),binSignRight:app.tonnenRechts}}};
   function erweiterungen(){ // eigene Zeichnungen hinter Schildern und Tonnen
     if(app.probe||!app.H)return;
-    PLUGINS().forEach(p=>{if(p.draw){app.g.save();p.draw(app.H,API,app.C);app.g.restore()}});
+    PLUGINS().forEach(p=>{if(p.draw){app.g.save();versuche('draw',()=>p.draw(app.H,API,app.C));app.g.restore()}});
   }
   Object.assign(app,{API,erweiterungen});
 }

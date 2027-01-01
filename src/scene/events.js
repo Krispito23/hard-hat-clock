@@ -1,6 +1,6 @@
 // Termine: Symbole, Farben, Titel
-import {zeit,klartext} from './util.js';
-import {PLUGINS} from './core.js';
+import {zeit,klartext,hoechstens} from './util.js';
+import {PLUGINS,versuche} from './core.js';
 
 export const GRUND='#90a4ae';
 export const ICONS=[
@@ -36,12 +36,14 @@ export const ICONS=[
 ];
 
 export function addEvents(app){
+  // liefert nichts, wenn ein Termin kein lesbares Datum hat. Die übrigen erscheinen trotzdem
   function termin(e,kal){
+    if(!e||!e.start)return null;
     const a=e.start.dateTime||e.start.date||e.start,b=(e.end&&(e.end.dateTime||e.end.date))||e.end||a;
-    const name=String(e.summary||app.TX.termin).trim(),icon=/geburtstag|birthday/i.test(kal.entity||'')?'🎂':(ICONS.find(r=>r[0].test(name))||[])[1]||'';
+    const name=hoechstens(String(e.summary||app.TX.termin).trim(),300),icon=/geburtstag|birthday/i.test(kal.entity||'')?'🎂':(ICONS.find(r=>r[0].test(name))||[])[1]||'';
     const t={name,icon,leute:[kal.name],von:zeit(a),bis:zeit(b),ganz:/^\d{4}-\d\d-\d\d$/.test(a),location:klartext(e.location),description:klartext(e.description)};
-    PLUGINS().forEach(p=>{if(p.event)p.event(t,e,kal)});
-    return t;
+    PLUGINS().forEach(p=>{if(p.event)versuche('event',()=>p.event(t,e,kal))});
+    return isNaN(t.von)||isNaN(t.bis)?null:t;
   }
   const farbeVon=x=>app.FARBEN[x]||GRUND;
   Object.assign(app,{termin,farbeVon});

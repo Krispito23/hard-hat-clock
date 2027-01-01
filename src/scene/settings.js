@@ -28,7 +28,7 @@ export function addSettings(app){
     if(wenig)app.E.aus=app.E.aus.concat(Object.keys(EVENTS));
     app.still=art==='minimal_plus';app.calm=sparsam||app.still;app.cache={};app.merk={};if(wenig)schar.spatzen=schar.tauben=null;
     app.mitte=app.E.mitte;
-    app.FARBEN={};(app.C.calendars||[]).forEach(k=>{if(k&&k.entity)app.FARBEN[k.name||(app.H?nameVon(app.H,k.entity):k.entity)]=k.color||GRUND});
+    app.FARBEN=Object.create(null);(app.C.calendars||[]).forEach(k=>{if(k&&k.entity)app.FARBEN[k.name||(app.H?nameVon(app.H,k.entity):k.entity)]=k.color||GRUND});
     PLUGINS().forEach(p=>Object.assign(app.FARBEN,p.colors||{}));
   }
   Object.assign(app,{sprache,einstellen});

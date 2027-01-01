@@ -14,5 +14,7 @@ export const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 // "2026-12-27" ist ein ganzer Tag in Ortszeit, mit Uhrzeit ein fester Zeitpunkt
 export const zeit=s=>/^\d{4}-\d\d-\d\d$/.test(s)?new Date(+s.slice(0,4),s.slice(5,7)-1,+s.slice(8)):new Date(s);
 // Google liefert Beschreibungen manchmal als HTML. Daraus wird reiner Text, nichts davon landet als HTML auf der Seite
-export const klartext=x=>{const t=String(x||'').replace(/\r/g,'');return (/<[a-z][^>]*>|&#?\w+;/i.test(t)?new DOMParser().parseFromString(t.replace(/<br\s*\/?>|<\/(p|div|li)>/gi,'\n'),'text/html').body.textContent:t).replace(/\n{3,}/g,'\n\n').trim()};
+// Sehr lange Texte aus fremden Quellen werden gekürzt, damit sie die Karte nicht ausbremsen
+export const hoechstens=(x,n)=>{const t=String(x==null?'':x);return t.length>n?t.slice(0,n-1)+'…':t};
+export const klartext=x=>{const t=String(x||'').slice(0,20000).replace(/\r/g,'');return hoechstens((/<[a-z][^<>]*>|&#?\w+;/i.test(t)?new DOMParser().parseFromString(t.replace(/<br\s*\/?>|<\/(p|div|li)>/gi,'\n'),'text/html').body.textContent:t).replace(/\n{3,}/g,'\n\n').trim(),5000)};
 export const heuteAb=()=>tag0(new Date());

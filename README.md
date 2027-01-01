@@ -207,7 +207,7 @@ bins:
 
 ## Privacy
 
-The card talks only to your Home Assistant. The one exception is `dwd_online`: it sends the rounded location of your Home Assistant to `api.brightsky.dev`, a public interface to the data of the German weather service. It is off by default.
+The card talks only to your Home Assistant. The one exception is `dwd_online`: it sends the rounded location of your Home Assistant to `api.brightsky.dev`, a public interface to the data of the German weather service. It is off by default. As with any request on the web, that service sees your IP address, and for a card in the browser also the address you open Home Assistant with. If you use the DWD integration of Home Assistant, pick its sensors as `warning_entities` instead and leave this off.
 
 ## Extensions
 

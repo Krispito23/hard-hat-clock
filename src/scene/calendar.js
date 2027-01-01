@@ -90,7 +90,7 @@ export function addCalendar(app){
     app.ladeVorhersage(h);app.ladeMuell(h);
     const l=(app.C.calendars||[]).filter(k=>k&&k.entity),lauf=++kalLauf;if(!l.length){app.termine=[];return}
     const von=heuteAb(),tage=weit,q='?start='+encodeURIComponent(von.toISOString())+'&end='+encodeURIComponent(plus(von,tage).toISOString());let fehler=0;
-    Promise.all(l.map(k=>h.callApi('GET','calendars/'+k.entity+q).then(x=>x.map(e=>termin(e,{entity:k.entity,name:k.name||nameVon(h,k.entity)}))).catch(()=>{fehler++;return []}))).then(x=>{
+    Promise.all(l.map(k=>h.callApi('GET','calendars/'+k.entity+q).then(x=>x.map(e=>termin(e,{entity:k.entity,name:k.name||nameVon(h,k.entity)})).filter(Boolean)).catch(()=>{fehler++;return []}))).then(x=>{
       if(lauf!==kalLauf)return;
       if(fehler===l.length){app.kalInfo=app.TX.kalWeg;zeigeKalender();return}
       const da={};app.termine=[].concat.apply([],x).filter(e=>{ // derselbe Termin aus zwei Kalendern erscheint einmal, mit beiden Namen

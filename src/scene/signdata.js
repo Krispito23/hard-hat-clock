@@ -1,12 +1,13 @@
 // Werte für Schilder und Ampel
 import {UNKLAR,einheit} from './data.js';
+import {hoechstens} from './util.js';
 import {INK,FONT,GRAU} from './canvas.js';
 import {MEHR} from './signs.js';
-import {PLUGINS} from './core.js';
+import {PLUGINS,versuche} from './core.js';
 
 export const zustand=(h,id)=>{
   const s=h.states[id];if(!s||UNKLAR.indexOf(s.state)>=0)return '–';
-  const t=h.formatEntityState?h.formatEntityState(s):s.state+(einheit(s)?' '+einheit(s):'');
+  const t=hoechstens(h.formatEntityState?h.formatEntityState(s):s.state+(einheit(s)?' '+einheit(s):''),120);
   return isNaN(s.state)?t:t.replace(/[.,]0{1,2}(?!\d)/,''); // 100 % statt 100,0 %
 };
 // Ausblenden bei: Zustände mit Komma getrennt, so wie angezeigt oder wie in HA gespeichert, bei Zahlen auch < 5 oder > 80
@@ -18,7 +19,7 @@ function versteckt(h,s){
     return z.indexOf(x)>=0||roh!==''&&!isNaN(roh)&&!isNaN(n)&&+roh===+n;
   });
 }
-export const nameVon=(h,id)=>{const s=h.states[id];return (s&&s.attributes.friendly_name)||id};
+export const nameVon=(h,id)=>{const s=h.states[id];return hoechstens((s&&s.attributes.friendly_name)||id,120)};
 const grenze=x=>{const n=parseFloat(String(x==null?'':x).replace(',','.'));return isNaN(n)?null:n};
 
 export function addSigndata(app){
@@ -32,7 +33,7 @@ export function addSigndata(app){
   }
   function leseTafeln(h){
     const l=[];
-    PLUGINS().forEach(p=>{if(p.boards)(p.boards(h,app.API,app.C)||[]).forEach(b=>l.push([b.height,b.color,b.draw,b.entity]))});
+    PLUGINS().forEach(p=>{if(p.boards)versuche('boards',()=>(p.boards(h,app.API,app.C)||[]).forEach(b=>l.push([b.height,b.color,(...a)=>versuche('sign',()=>b.draw(...a)),b.entity])))});
     (app.C.signs||[]).forEach(s=>{if(s&&h.states[s.entity]&&!versteckt(h,s))l.push([25,s.color||'#59c8ff',tafel({icon:s.icon,gross:zustand(h,s.entity),klein:s.name||nameVon(h,s.entity)}),s.entity])});
     D.tafeln=l.slice(0,MEHR);
   }

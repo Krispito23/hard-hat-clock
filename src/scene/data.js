@@ -8,7 +8,7 @@ const zoll=(h,id)=>h.states[id]&&einheit(h.states[id])==='in'?25.4:1;
 const messwert=(h,id)=>{const s=h.states[id],v=s?parseFloat(/^weather\./.test(id)?s.attributes.wind_speed:s.state):NaN;return isNaN(v)?null:v};
 const inC=(v,u)=>u==='°F'?(v-32)/1.8:v;
 const verlauf=(h,id)=>h.callWS({type:'history/history_during_period',start_time:heuteAb().toISOString(),end_time:new Date().toISOString(),entity_ids:[id],significant_changes_only:false,minimal_response:true,no_attributes:true}).then(v=>(v&&v[id])||[]);
-const spanne=(h,id)=>verlauf(h,id).then(l=>{const v=l.map(z=>parseFloat(z.s)).filter(x=>!isNaN(x));return v.length?[Math.min.apply(0,v),Math.max.apply(0,v)]:null});
+const spanne=(h,id)=>verlauf(h,id).then(l=>{const v=l.map(z=>parseFloat(z.s)).filter(x=>!isNaN(x));return v.length?v.reduce((m,x)=>[Math.min(m[0],x),Math.max(m[1],x)],[v[0],v[0]]):null});
 // Regen: Die Tonne ist ein Regenmesser für heute, voll bei 20 mm, um Mitternacht wieder leer
 const VOLL=20;
 const regenHeute=(h,id)=>h.callWS({type:'recorder/statistics_during_period',start_time:heuteAb().toISOString(),end_time:new Date().toISOString(),statistic_ids:[id],period:'day',types:['change']})

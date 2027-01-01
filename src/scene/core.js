@@ -1,6 +1,11 @@
 // Grundlagen: Zugriff auf die Seite, Anzeigewerte, Erweiterungen
 
-export const PLUGINS=()=>Array.isArray(window.hardHatClockPlugins)?window.hardHatClockPlugins:[];
+export const PLUGINS=()=>Array.isArray(window.hardHatClockPlugins)?window.hardHatClockPlugins.filter(Boolean):[];
+// Fremder Code darf die Uhr nicht anhalten: Ein Fehler in einer Erweiterung steht einmal in der Konsole, der Rest läuft weiter
+const gemeldet=new Set();
+export function versuche(was,f,sonst){
+  try{return f()}catch(e){if(!gemeldet.has(was)){gemeldet.add(was);console.error('Hard Hat Clock, extension '+was+':',e)}return sonst}
+}
 
 export function addCore(app,root){
   const $=id=>root.getElementById(id);

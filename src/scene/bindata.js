@@ -1,5 +1,5 @@
 // Abholtage der Mülltonnen aus Sensoren oder Kalendern
-import {tag0,zeit,heuteAb,plus} from './util.js';
+import {tag0,zeit,heuteAb,plus,hoechstens} from './util.js';
 import {nameVon} from './signdata.js';
 
 // Tonnen
@@ -32,7 +32,7 @@ export function addBindata(app){
   function ladeMuell(h){
     const l=[].concat(app.C.bin_calendars||[]).filter(Boolean),lauf=++muellLauf;if(!l.length){app.muell=[];return}
     const von=heuteAb(),q='?start='+encodeURIComponent(von.toISOString())+'&end='+encodeURIComponent(plus(von,15).toISOString());
-    Promise.all(l.map(id=>h.callApi('GET','calendars/'+id+q).then(x=>x.map(e=>({name:String(e.summary||''),tag:tag0(zeit(e.start.dateTime||e.start.date||e.start)),id})),()=>null))).then(x=>{
+    Promise.all(l.map(id=>h.callApi('GET','calendars/'+id+q).then(x=>x.filter(e=>e&&e.start).map(e=>({name:hoechstens(e.summary,300),tag:tag0(zeit(e.start.dateTime||e.start.date||e.start)),id})),()=>null))).then(x=>{
       if(lauf!==muellLauf||x.every(z=>!z))return; // nicht erreichbar: letzten Stand behalten
       app.muell=[].concat.apply([],x.filter(Boolean));leseWerte();
     });
