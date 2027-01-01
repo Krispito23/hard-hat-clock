@@ -42,7 +42,7 @@ export function addEvents(app){
     const a=e.start.dateTime||e.start.date||e.start,b=(e.end&&(e.end.dateTime||e.end.date))||e.end||a;
     const name=hoechstens(String(e.summary||app.TX.termin).trim(),300),icon=/geburtstag|birthday/i.test(kal.entity||'')?'🎂':(ICONS.find(r=>r[0].test(name))||[])[1]||'';
     const t={name,icon,leute:[kal.name],von:zeit(a),bis:zeit(b),ganz:/^\d{4}-\d\d-\d\d$/.test(a),location:klartext(e.location),description:klartext(e.description)};
-    PLUGINS().forEach(p=>{if(p.event)versuche('event',()=>p.event(t,e,kal))});
+    PLUGINS().forEach(p=>{if(p.event)versuche('event',()=>p.event(t,e,kal,app.C))});
     return isNaN(t.von)||isNaN(t.bis)?null:t;
   }
   const farbeVon=x=>app.FARBEN[x]||GRUND;

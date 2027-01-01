@@ -216,8 +216,8 @@ A second script can add its own signs and drawings or change calendar entries, w
 ```js
 window.hardHatClockPlugins = window.hardHatClockPlugins || [];
 window.hardHatClockPlugins.push({
-  colors: {Anna: '#ff6c92'},               // colors for people
-  event(entry, raw, calendar) {            // change name, icon, leute (people), location, description or set hide
+  colors: {Anna: '#ff6c92'},               // colors for people, also as a function of the card settings: config => ({...})
+  event(entry, raw, calendar, config) {    // change name, icon, leute (people), location, description or set hide
     if (/dentist/i.test(entry.name)) entry.leute = ['Anna'];
   },
   boards(hass, api, config) {              // extra signs, 94 units wide. A tap opens entity. config: settings of this card

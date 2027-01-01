@@ -2,7 +2,7 @@
 import {TEXTE} from '../texts.js';
 import {EVENTS,WILD} from './surprises.js';
 import {GRUND} from './events.js';
-import {PLUGINS} from './core.js';
+import {PLUGINS,versuche} from './core.js';
 import {nameVon} from './signdata.js';
 
 // Namen der Überraschungen in der Konfiguration (hide)
@@ -29,7 +29,7 @@ export function addSettings(app){
     app.still=art==='minimal_plus';app.calm=sparsam||app.still;app.cache={};app.merk={};if(wenig)schar.spatzen=schar.tauben=null;
     app.mitte=app.E.mitte;
     app.FARBEN=Object.create(null);(app.C.calendars||[]).forEach(k=>{if(k&&k.entity)app.FARBEN[k.name||(app.H?nameVon(app.H,k.entity):k.entity)]=k.color||GRUND});
-    PLUGINS().forEach(p=>Object.assign(app.FARBEN,p.colors||{}));
+    PLUGINS().forEach(p=>Object.assign(app.FARBEN,typeof p.colors==='function'?versuche('colors',()=>p.colors(app.C)):p.colors));
   }
   Object.assign(app,{sprache,einstellen});
 }
