@@ -1,4 +1,4 @@
-export const CSS=`:host{display:block;position:relative;min-height:0}
+export const CSS = `:host{display:block;position:relative;min-height:0}
 ha-card{display:block;position:relative;height:100%;overflow:hidden;background:#0a1730;color:#f3f6fb;color-scheme:dark}
 *{box-sizing:border-box}
 canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block;border-radius:inherit}
